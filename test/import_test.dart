@@ -141,6 +141,10 @@ void main() {
     expect(problem('Savedoc.docx', utf8.encode('%PDF-1.4\n%\u00e2\u00e3')), startsWith('This is a PDF file named .docx.'));
     expect(problem('Old.xlsx', [0xD0, 0xCF, 0x11, 0xE0, 0, 0]), contains('older Office file'));
     expect(problem('Half.pptx', [0x00, 0x01, 0x02]), contains('is named .pptx but is not a PowerPoint file'));
+    // A file whose download did not finish is explained, not a crash.
+    final whole = exportXlsx(SheetContent());
+    final cut = [...whole.sublist(0, whole.length ~/ 2), ...whole.sublist(whole.length - 22)];
+    expect(problem('Sales.xlsx', cut), contains('not downloaded completely'));
     // An Office file with the wrong name still opens as what it is.
     final word = DocxExporter(DocContent(blocks: [DocBlock.text('Hi')]), _picture).build();
     final r = WorkspaceStore.readImport('Renamed.xlsx', word);

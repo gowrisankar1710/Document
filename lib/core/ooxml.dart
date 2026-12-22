@@ -85,16 +85,27 @@ class ZipReader {
       }
     }
     if (end < 0) throw const FormatException('This file is damaged or is not an Office file.');
-    final count = _view.getUint16(end + 10, Endian.little);
-    var p = _view.getUint32(end + 16, Endian.little);
-    for (var i = 0; i < count; i++) {
-      final nameLen = _view.getUint16(p + 28, Endian.little);
-      final skip = _view.getUint16(p + 30, Endian.little) + _view.getUint16(p + 32, Endian.little);
-      final name = utf8.decode(bytes.sublist(p + 46, p + 46 + nameLen), allowMalformed: true);
-      _entries[name] = p;
-      p += 46 + nameLen + skip;
+    // Every offset is checked: a file that was cut short, for example by a
+    // download that did not finish, must be explained and not crash.
+    try {
+      final count = _view.getUint16(end + 10, Endian.little);
+      var p = _view.getUint32(end + 16, Endian.little);
+      for (var i = 0; i < count; i++) {
+        if (p + 46 > end || _view.getUint32(p, Endian.little) != 0x02014B50) throw damaged;
+        final nameLen = _view.getUint16(p + 28, Endian.little);
+        final skip = _view.getUint16(p + 30, Endian.little) + _view.getUint16(p + 32, Endian.little);
+        if (p + 46 + nameLen > end) throw damaged;
+        // Some tools on Windows write folders with backslashes.
+        final name = utf8.decode(bytes.sublist(p + 46, p + 46 + nameLen), allowMalformed: true).replaceAll(r'\', '/');
+        _entries[name] = p;
+        p += 46 + nameLen + skip;
+      }
+    } on RangeError {
+      throw damaged;
     }
   }
+
+  static const damaged = FormatException('This file is damaged or was not downloaded completely. Download or export it again, then import the new file.');
 
   /// Guards against archives crafted to expand enormously.
   static const maxEntrySize = 200 * 1024 * 1024;
@@ -107,17 +118,31 @@ class ZipReader {
   Uint8List? read(String name) {
     final p = _entries[name];
     if (p == null) return null;
+    try {
+      return _read(p);
+    } on RangeError {
+      throw damaged;
+    }
+  }
+
+  Uint8List _read(int p) {
     final method = _view.getUint16(p + 10, Endian.little);
     final packed = _view.getUint32(p + 20, Endian.little);
     final size = _view.getUint32(p + 24, Endian.little);
     if (size > maxEntrySize) throw const FormatException('This file is too large to open.');
     final local = _view.getUint32(p + 42, Endian.little);
+    if (_view.getUint32(local, Endian.little) != 0x04034B50) throw damaged;
     final start =
         local + 30 + _view.getUint16(local + 26, Endian.little) + _view.getUint16(local + 28, Endian.little);
+    if (start + packed > _bytes.length) throw damaged;
     final data = Uint8List.sublistView(_bytes, start, start + packed);
     if (method == 0) return data;
     if (method != 8) throw const FormatException('Unsupported compression in this file.');
-    return Uint8List.fromList(ZLibDecoder(raw: true).convert(data));
+    try {
+      return Uint8List.fromList(ZLibDecoder(raw: true).convert(data));
+    } on FormatException {
+      throw damaged;
+    }
   }
 
   XmlNode? xml(String name) {

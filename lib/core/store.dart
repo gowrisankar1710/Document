@@ -553,12 +553,12 @@ class WorkspaceStore extends ChangeNotifier {
         throw const FormatException('This is a backup of Document files. Restore it from Settings instead of importing it.');
       }
       if (const ['docx', 'xlsx', 'pptx'].contains(named)) {
-        throw FormatException('This file$as is a ZIP archive, not a ${named == 'docx' ? 'Word' : named == 'xlsx' ? 'Excel' : 'PowerPoint'} file.');
+        throw FormatException('This file$as is a ZIP archive, not ${named == 'docx' ? 'a Word' : named == 'xlsx' ? 'an Excel' : 'a PowerPoint'} file.');
       }
       return named;
     }
     if (const ['docx', 'xlsx', 'pptx'].contains(named)) {
-      throw FormatException('This file is named .$named but is not a ${named == 'docx' ? 'Word' : named == 'xlsx' ? 'Excel' : 'PowerPoint'} file. '
+      throw FormatException('This file is named .$named but is not ${named == 'docx' ? 'a Word' : named == 'xlsx' ? 'an Excel' : 'a PowerPoint'} file. '
           'It may be a different kind of file, or it was not saved completely. Export it again and import the new file.');
     }
     return named;

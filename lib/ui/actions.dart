@@ -112,12 +112,39 @@ Future<T?> _busy<T>(BuildContext context, String label, Future<T> Function() job
     if (context.mounted) context.toast('The file could not be saved: ${e.message}');
   } on PlatformException catch (e) {
     if (context.mounted) context.toast(e.message ?? 'That did not work. Try again.');
-  } catch (_) {
-    if (context.mounted) context.toast('This file could not be read. It may be damaged or protected with a password.');
+  } catch (e, stack) {
+    // Unexpected: the person can see what went wrong and pass it on.
+    debugPrint('$label failed: $e\n$stack');
+    if (context.mounted) {
+      final messenger = ScaffoldMessenger.of(context);
+      context.toast('This file could not be read. It may be damaged or protected with a password.',
+          action: 'Details', onAction: () => _showError(messenger.context, label, e, stack));
+    }
   } finally {
     nav.pop();
   }
   return null;
+}
+
+/// The technical details of an error, to copy and send to whoever helps.
+void _showError(BuildContext context, String label, Object error, StackTrace stack) {
+  final text = '$label\n${error.runtimeType}: $error\n\n${stack.toString().split('\n').take(12).join('\n')}';
+  showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('What went wrong'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: SelectableText(text, style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace')))),
+      actions: [
+        TextButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: text));
+              Navigator.pop(c);
+            },
+            child: const Text('Copy')),
+        FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Close')),
+      ],
+    ),
+  );
 }
 
 Future<void> _shareBytes(BuildContext context, String name, String format, Uint8List bytes) async {
