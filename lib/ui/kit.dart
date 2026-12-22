@@ -75,21 +75,21 @@ class Brand {
     final base = ThemeData(useMaterial3: true, brightness: b, fontFamily: font);
     final text = base.textTheme
         .copyWith(
-          displaySmall: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.15),
-          headlineMedium: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.6, height: 1.2),
-          headlineSmall: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.4, height: 1.25),
-          titleLarge: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.3),
-          titleMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.1),
-          titleSmall: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          bodyLarge: const TextStyle(fontSize: 16, height: 1.5),
-          bodyMedium: const TextStyle(fontSize: 14, height: 1.45),
-          bodySmall: const TextStyle(fontSize: 12.5, height: 1.4),
-          labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.1),
+          displaySmall: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.7, height: 1.15),
+          headlineMedium: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.5, height: 1.2),
+          headlineSmall: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.4, height: 1.25),
+          titleLarge: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+          titleMedium: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: -0.1),
+          titleSmall: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+          bodyLarge: const TextStyle(fontSize: 15, height: 1.45),
+          bodyMedium: const TextStyle(fontSize: 13.5, height: 1.4),
+          bodySmall: const TextStyle(fontSize: 12, height: 1.35),
+          labelLarge: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: 0.1),
         )
         .apply(fontFamily: font, bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
     final round = RoundedRectangleBorder(borderRadius: BorderRadius.circular(smallRadius));
-    const buttonPadding = EdgeInsets.symmetric(horizontal: 20, vertical: 14);
-    const buttonText = TextStyle(fontFamily: font, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.1);
+    const buttonPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 10);
+    const buttonText = TextStyle(fontFamily: font, fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: 0.1);
     OutlineInputBorder field(Color c, [double w = 1]) =>
         OutlineInputBorder(borderRadius: BorderRadius.circular(smallRadius), borderSide: BorderSide(color: c, width: w));
     return base.copyWith(
@@ -100,7 +100,8 @@ class Brand {
       dividerColor: scheme.outlineVariant,
       dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1, space: 1),
       splashFactory: InkSparkle.splashFactory,
-      visualDensity: VisualDensity.standard,
+      // Compact on computers, roomy enough for fingers on phones and tablets.
+      visualDensity: VisualDensity.adaptivePlatformDensity,
       appBarTheme: AppBarThemeData(
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
@@ -109,7 +110,8 @@ class Brand {
         scrolledUnderElevation: 0,
         centerTitle: false,
         shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-        titleTextStyle: TextStyle(fontFamily: font, color: scheme.onSurface, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+        toolbarHeight: 52,
+        titleTextStyle: TextStyle(fontFamily: font, color: scheme.onSurface, fontSize: 16.5, fontWeight: FontWeight.w700, letterSpacing: -0.2),
       ),
       cardTheme: CardThemeData(
         color: scheme.surface,
@@ -132,7 +134,7 @@ class Brand {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-            foregroundColor: scheme.primary, textStyle: buttonText, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), shape: round),
+            foregroundColor: scheme.primary, textStyle: buttonText, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), shape: round),
       ),
       iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(shape: round)),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -145,7 +147,8 @@ class Brand {
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: dark ? const Color(0xFF142731) : const Color(0xFFF5FAFB),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         hintStyle: TextStyle(fontFamily: font, color: scheme.onSurfaceVariant.withValues(alpha: 0.8)),
         labelStyle: TextStyle(fontFamily: font, color: scheme.onSurfaceVariant),
         border: field(scheme.outlineVariant),
@@ -158,8 +161,8 @@ class Brand {
         backgroundColor: scheme.surface,
         selectedColor: scheme.primaryContainer,
         side: BorderSide(color: scheme.outlineVariant),
-        labelStyle: TextStyle(fontFamily: font, fontSize: 13, fontWeight: FontWeight.w500, color: scheme.onSurface),
-        secondaryLabelStyle: TextStyle(fontFamily: font, fontSize: 13, fontWeight: FontWeight.w600, color: scheme.onPrimaryContainer),
+        labelStyle: TextStyle(fontFamily: font, fontSize: 12.5, fontWeight: FontWeight.w500, color: scheme.onSurface),
+        secondaryLabelStyle: TextStyle(fontFamily: font, fontSize: 12.5, fontWeight: FontWeight.w600, color: scheme.onPrimaryContainer),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         showCheckmark: false,
@@ -167,15 +170,15 @@ class Brand {
       listTileTheme: ListTileThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(smallRadius)),
         iconColor: scheme.onSurfaceVariant,
-        titleTextStyle: TextStyle(fontFamily: font, fontSize: 15, fontWeight: FontWeight.w500, color: scheme.onSurface),
-        subtitleTextStyle: TextStyle(fontFamily: font, fontSize: 13, color: scheme.onSurfaceVariant),
+        titleTextStyle: TextStyle(fontFamily: font, fontSize: 14, fontWeight: FontWeight.w500, color: scheme.onSurface),
+        subtitleTextStyle: TextStyle(fontFamily: font, fontSize: 12.5, color: scheme.onSurfaceVariant),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        titleTextStyle: TextStyle(fontFamily: font, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: scheme.onSurface),
-        contentTextStyle: TextStyle(fontFamily: font, fontSize: 14.5, height: 1.5, color: scheme.onSurfaceVariant),
+        titleTextStyle: TextStyle(fontFamily: font, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: scheme.onSurface),
+        contentTextStyle: TextStyle(fontFamily: font, fontSize: 13.5, height: 1.45, color: scheme.onSurfaceVariant),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surface,
@@ -194,7 +197,7 @@ class Brand {
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.primaryContainer,
         elevation: 0,
-        height: 68,
+        height: 62,
         labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
             fontFamily: font,
             fontSize: 12,
@@ -352,17 +355,17 @@ class EmptyState extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(color: context.colors.primaryContainer, borderRadius: BorderRadius.circular(24)),
-                child: Icon(icon, size: 36, color: context.colors.primary),
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(color: context.colors.primaryContainer, borderRadius: BorderRadius.circular(18)),
+                child: Icon(icon, size: 28, color: context.colors.primary),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
               const SizedBox(height: 8),
-              Text(message, style: TextStyle(fontSize: 14.5, height: 1.5, color: context.colors.onSurfaceVariant), textAlign: TextAlign.center),
+              Text(message, style: TextStyle(fontSize: 13.5, height: 1.45, color: context.colors.onSurfaceVariant), textAlign: TextAlign.center),
               if (action != null) ...[
-                const SizedBox(height: 22),
+                const SizedBox(height: 16),
                 FilledButton(onPressed: onAction, child: Text(action!)),
               ],
             ]),
@@ -629,11 +632,11 @@ class EditorBar extends StatelessWidget implements PreferredSizeWidget {
   final EditorSession<dynamic> session;
   final List<Widget> actions;
   @override
-  Size get preferredSize => const Size.fromHeight(60);
+  Size get preferredSize => const Size.fromHeight(54);
 
   @override
   Widget build(BuildContext context) => AppBar(
-        toolbarHeight: 60,
+        toolbarHeight: 54,
         titleSpacing: 0,
         title: InkWell(
           borderRadius: BorderRadius.circular(8),

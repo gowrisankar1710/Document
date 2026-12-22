@@ -110,7 +110,7 @@ class _AuthPageState extends State<AuthPage> {
       borderSide: BorderSide(color: color, width: width),
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -118,19 +118,21 @@ class _AuthPageState extends State<AuthPage> {
           ExcludeSemantics(
             child: Row(
               children: [
-                Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 if (note != null)
                   Expanded(
                     child: Text(
                       note,
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 12.5, color: context.colors.onSurfaceVariant),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: context.colors.onSurfaceVariant),
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 5),
           Semantics(
             label: note == null ? label : '$label, $note',
             child: TextField(
@@ -152,23 +154,26 @@ class _AuthPageState extends State<AuthPage> {
               onSubmitted: last ? (_) => _submit() : null,
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const TextStyle(color: Color(0xFF7C879F), fontWeight: FontWeight.w400),
+                hintStyle: TextStyle(color: context.colors.onSurfaceVariant.withValues(alpha: 0.75), fontWeight: FontWeight.w400),
                 filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-                enabledBorder: edge(const Color(0xFFD3DBEA)),
-                disabledBorder: edge(const Color(0xFFE4E9F3)),
-                focusedBorder: edge(Brand.blue, 1.8),
-                errorBorder: edge(Brand.danger),
-                focusedErrorBorder: edge(Brand.danger, 1.8),
-                prefixIcon: Icon(icon, size: 20, color: const Color(0xFF7C879F)),
+                fillColor: context.colors.surface,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                enabledBorder: edge(context.colors.outline.withValues(alpha: 0.6)),
+                disabledBorder: edge(context.colors.outlineVariant),
+                focusedBorder: edge(context.colors.primary, 1.6),
+                errorBorder: edge(context.colors.error),
+                focusedErrorBorder: edge(context.colors.error, 1.6),
+                prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                prefixIcon: Icon(icon, size: 18, color: context.colors.onSurfaceVariant),
                 errorText: _error?.field == id ? _error!.message : null,
                 errorMaxLines: 3,
                 suffixIcon: secret
                     ? IconButton(
                         tooltip: _show ? 'Hide password' : 'Show password',
-                        color: const Color(0xFF7C879F),
-                        icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                        color: context.colors.onSurfaceVariant,
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18),
                         onPressed: () => setState(() => _show = !_show),
                       )
                     : null,
@@ -180,7 +185,12 @@ class _AuthPageState extends State<AuthPage> {
     );
   }
 
-  Widget _form({required bool logo}) {
+  /// Two fields side by side, when there is room for them.
+  Widget _pair(bool pair, Widget a, Widget b) => pair
+      ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: a), const SizedBox(width: 12), Expanded(child: b)])
+      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [a, b]);
+
+  Widget _form({required bool logo, bool pair = false}) {
     final accounts = widget.accounts.accounts;
     final (title, text, action) = switch (_mode) {
       _Mode.signIn => ('Welcome back', 'Sign in to pick up your work where you left it.', 'Sign in'),
@@ -207,11 +217,11 @@ class _AuthPageState extends State<AuthPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (logo) ...[const _Logo(), const SizedBox(height: 32)],
-          Text(title, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 8),
-          Text(text, style: TextStyle(fontSize: 15, height: 1.45, color: context.colors.onSurfaceVariant)),
-          const SizedBox(height: 24),
+          if (logo) ...[const _Logo(), const SizedBox(height: 20)],
+          Text(title, style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 4),
+          Text(text, style: TextStyle(fontSize: 13.5, height: 1.4, color: context.colors.onSurfaceVariant)),
+          const SizedBox(height: 18),
           if (claims)
             Container(
               margin: const EdgeInsets.only(bottom: 20),
@@ -227,31 +237,41 @@ class _AuthPageState extends State<AuthPage> {
               ),
             ),
           if (_mode == _Mode.signUp)
-            _field('name', _name, 'Full name', hint: 'Asha Kumar', note: 'Shown in version history', icon: Icons.person_outline_rounded, hints: const [AutofillHints.name], first: true),
-          _field(
-            'username',
-            _username,
-            _mode == _Mode.signUp ? 'Username' : 'Username or email',
-            hint: _mode == _Mode.signUp ? 'asha.kumar' : 'Enter your username or email',
-            icon: Icons.alternate_email_rounded,
-            hints: [_mode == _Mode.signUp ? AutofillHints.newUsername : AutofillHints.username],
-            first: _mode != _Mode.signUp,
-          ),
+            _pair(
+              pair,
+              _field('name', _name, 'Full name', hint: 'Asha Kumar', note: 'In version history', icon: Icons.person_outline_rounded, hints: const [AutofillHints.name], first: true),
+              _field('username', _username, 'Username', hint: 'asha.kumar', icon: Icons.alternate_email_rounded, hints: const [AutofillHints.newUsername]),
+            )
+          else
+            _field(
+              'username',
+              _username,
+              'Username or email',
+              hint: 'Enter your username or email',
+              icon: Icons.alternate_email_rounded,
+              hints: const [AutofillHints.username],
+              first: true,
+            ),
           if (_mode == _Mode.signUp)
             _field('email', _email, 'Email', hint: 'you@example.com', note: 'Optional', icon: Icons.mail_outline_rounded, type: TextInputType.emailAddress, hints: const [AutofillHints.email]),
           if (_mode == _Mode.reset) _field('code', _code, 'Recovery code', hint: 'XXXX-XXXX-XXXX-XXXX-XXXX', icon: Icons.key_rounded),
-          _field(
-            'password',
-            _password,
-            _mode == _Mode.reset ? 'New password' : 'Password',
-            hint: fresh ? 'Choose a password' : 'Enter your password',
-            note: fresh ? 'At least ${AccountStore.passwordLength} characters' : null,
-            icon: Icons.lock_outline_rounded,
-            secret: true,
-            last: !fresh,
-            hints: [fresh ? AutofillHints.newPassword : AutofillHints.password],
-          ),
-          if (fresh) _field('repeat', _repeat, 'Repeat password', hint: 'Type it again', icon: Icons.lock_outline_rounded, secret: true, last: true, hints: const [AutofillHints.newPassword]),
+          if (fresh)
+            _pair(
+              pair,
+              _field(
+                'password',
+                _password,
+                _mode == _Mode.reset ? 'New password' : 'Password',
+                hint: 'Choose a password',
+                note: '${AccountStore.passwordLength}+ characters',
+                icon: Icons.lock_outline_rounded,
+                secret: true,
+                hints: const [AutofillHints.newPassword],
+              ),
+              _field('repeat', _repeat, 'Repeat password', hint: 'Type it again', icon: Icons.lock_outline_rounded, secret: true, last: true, hints: const [AutofillHints.newPassword]),
+            )
+          else
+            _field('password', _password, 'Password', hint: 'Enter your password', icon: Icons.lock_outline_rounded, secret: true, last: true, hints: const [AutofillHints.password]),
           if (_mode == _Mode.signIn)
             Align(
               alignment: Alignment.centerRight,
@@ -268,13 +288,13 @@ class _AuthPageState extends State<AuthPage> {
           const SizedBox(height: 4),
           FilledButton(
             style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
+              minimumSize: const Size.fromHeight(46),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Brand.smallRadius)),
             ),
             onPressed: _busy ? null : _submit,
-            child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)) : Text(action, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)) : Text(action, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           if (_mode == _Mode.signIn)
             link('New to Document?', 'Create an account', _Mode.signUp)
           else if (_mode == _Mode.reset)
@@ -292,15 +312,18 @@ class _AuthPageState extends State<AuthPage> {
       final wide = box.maxWidth >= 900;
       // A card on tablets and computers; the whole screen on phones.
       final card = box.maxWidth >= 600;
-      final fields = _form(logo: !wide);
-      final form = Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: card ? 32 : 24, vertical: wide ? 40 : 28),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: card ? 480 : 420),
-            child: card ? Panel(padding: const EdgeInsets.fromLTRB(36, 36, 36, 28), child: fields) : fields,
-          ),
-        ),
+      final fields = _form(logo: !wide, pair: card);
+      final boxed = ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: card ? 500 : 420),
+        child: card ? Panel(padding: const EdgeInsets.fromLTRB(28, 26, 28, 18), child: fields) : fields,
+      );
+      final pad = EdgeInsets.symmetric(horizontal: card ? 32 : 20, vertical: 16);
+      // The form stays still. Only a screen too short for it, such as a
+      // phone with the keyboard open, lets it scroll, so no field is hidden.
+      final form = LayoutBuilder(
+        builder: (context, area) => area.maxHeight >= (card ? 600 : 700)
+            ? Center(child: Padding(padding: pad, child: boxed))
+            : Center(child: SingleChildScrollView(padding: pad, child: boxed)),
       );
       return Scaffold(
         backgroundColor: Colors.transparent,

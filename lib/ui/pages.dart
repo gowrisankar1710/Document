@@ -16,9 +16,10 @@ class FileRow extends StatelessWidget {
   final String? subtitle;
   @override
   Widget build(BuildContext context) => ListTile(
-        contentPadding: const EdgeInsets.only(left: 16, right: 6),
-        minVerticalPadding: 10,
-        leading: KindIcon(file.kind),
+        contentPadding: const EdgeInsets.only(left: 12, right: 4),
+        minVerticalPadding: 4,
+        dense: true,
+        leading: KindIcon(file.kind, size: 34),
         title: Row(children: [
           Flexible(child: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
           if (file.starred) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFF5B700), semanticLabel: 'Starred')),
@@ -55,7 +56,7 @@ class _FilesPageState extends State<FilesPage> {
     if (_order == 'name') list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 16, 12),
+        padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
         child: Row(children: [
           Expanded(child: PageTitle(widget.title, subtitle: all.isEmpty ? null : '${all.length} ${all.length == 1 ? 'file' : 'files'}')),
           if (widget.trailing != null && all.isNotEmpty) widget.trailing!,
@@ -68,7 +69,7 @@ class _FilesPageState extends State<FilesPage> {
       if (all.isNotEmpty)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(children: [
             ChoiceChip(label: const Text('All'), selected: _kind == null && !_starred, onSelected: (_) => setState(() {
                   _kind = null;
@@ -85,7 +86,7 @@ class _FilesPageState extends State<FilesPage> {
             ? widget.empty
             : list.isEmpty
                 ? const EmptyState(icon: Icons.filter_alt_outlined, title: 'Nothing matches', message: 'Try a different filter.')
-                : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 100), children: [
+                : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 96), children: [
                     Panel(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Column(children: [
@@ -108,13 +109,13 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 900;
-        final gap = SizedBox(height: wide ? 20 : 16);
+        final gap = SizedBox(height: wide ? 14 : 12);
         final store = context.store;
         // Both panels show the same number of rows, so they end level.
         final rows = store.recent.length.clamp(3, 5);
         final recent = _RecentPanel(onSeeRecent);
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(wide ? 28 : 16, 16, wide ? 28 : 16, wide ? 28 : 100),
+          padding: EdgeInsets.fromLTRB(wide ? 22 : 12, 14, wide ? 22 : 12, wide ? 22 : 96),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1800),
@@ -127,7 +128,7 @@ class HomePage extends StatelessWidget {
                   Reveal(order: 2, child: IntrinsicHeight(
                     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Expanded(flex: 5, child: recent),
-                      const SizedBox(width: 20),
+                      const SizedBox(width: 14),
                       Expanded(flex: 3, child: _ActivityPanel(rows)),
                     ]),
                   ))
@@ -156,29 +157,29 @@ class _Greeting extends StatelessWidget {
         Text(first.isEmpty ? hello : '$hello, $first',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: Colors.white, fontSize: wide ? 30 : 24, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.2)),
-        const SizedBox(height: 6),
+            style: TextStyle(color: Colors.white, fontSize: wide ? 23 : 20, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.2)),
+        const SizedBox(height: 3),
         Text('Start something new or pick up where you left off.',
-            style: TextStyle(fontSize: wide ? 15 : 14, height: 1.45, color: Colors.white.withValues(alpha: 0.85))),
+            style: TextStyle(fontSize: 13, height: 1.4, color: Colors.white.withValues(alpha: 0.85))),
       ]);
-      final buttons = Wrap(spacing: 10, runSpacing: 10, children: [
+      final buttons = Wrap(spacing: 8, runSpacing: 8, children: [
         FilledButton.icon(
           onPressed: () => newMenu(context),
           style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.deep),
-          icon: const Icon(Icons.add_rounded, size: 20),
+          icon: const Icon(Icons.add_rounded, size: 18),
           label: const Text('Create new'),
         ),
         OutlinedButton.icon(
           onPressed: () => importMenu(context),
           style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: 0.5))),
-          icon: const Icon(Icons.file_download_outlined, size: 20),
+          icon: const Icon(Icons.file_download_outlined, size: 18),
           label: const Text('Import a file'),
         ),
       ]);
       return Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: Brand.hero),
           boxShadow: [BoxShadow(color: Brand.teal.withValues(alpha: 0.25), blurRadius: 30, offset: const Offset(0, 12))],
         ),
@@ -187,10 +188,10 @@ class _Greeting extends StatelessWidget {
           Positioned(right: -60, top: -80, child: _Ring(220)),
           Positioned(right: 80, bottom: -110, child: _Ring(180)),
           Padding(
-            padding: wide ? const EdgeInsets.symmetric(horizontal: 28, vertical: 22) : const EdgeInsets.all(20),
+            padding: wide ? const EdgeInsets.symmetric(horizontal: 22, vertical: 16) : const EdgeInsets.all(16),
             child: wide
                 ? Row(children: [Expanded(child: words), const SizedBox(width: 20), buttons])
-                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [words, const SizedBox(height: 16), buttons]),
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [words, const SizedBox(height: 12), buttons]),
           ),
         ]),
       );
@@ -217,7 +218,7 @@ class _SectionHead extends StatelessWidget {
   final VoidCallback onAll;
   @override
   Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
+        Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
         TextButton(onPressed: onAll, child: const Text('See all')),
       ]);
 }
@@ -249,7 +250,7 @@ class _CreateCards extends StatelessWidget {
         final small = box.maxWidth < 700;
         final cards = Row(children: [
           for (final (i, k) in FileKind.values.indexed) ...[
-            if (i > 0) SizedBox(width: small ? 10 : 20),
+            if (i > 0) SizedBox(width: small ? 8 : 14),
             Expanded(child: _card(context, k, small)),
           ],
         ]);
@@ -281,30 +282,30 @@ class _CreateCardState extends State<_CreateCard> {
   Widget build(BuildContext context) {
     final k = widget.kind, small = widget.small, color = Brand.of(k);
     final speed = motion(context, 220);
-    final title = Text(k.label, maxLines: 1, style: TextStyle(fontSize: small ? 14 : 17, fontWeight: FontWeight.w700, letterSpacing: -0.2));
+    final title = Text(k.label, maxLines: 1, style: TextStyle(fontSize: small ? 13 : 15, fontWeight: FontWeight.w700, letterSpacing: -0.2));
     final body = small
         ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-            child: Column(children: [KindIcon(k, size: 44), const SizedBox(height: 10), FittedBox(fit: BoxFit.scaleDown, child: title)]),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Column(children: [KindIcon(k, size: 36), const SizedBox(height: 8), FittedBox(fit: BoxFit.scaleDown, child: title)]),
           )
         : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
               child: Row(children: [
-                KindIcon(k, size: 52),
-                const SizedBox(width: 14),
+                KindIcon(k, size: 40),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     title,
-                    const SizedBox(height: 3),
-                    Text(widget.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant)),
+                    const SizedBox(height: 2),
+                    Text(widget.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant)),
                   ]),
                 ),
                 AnimatedRotation(turns: _hover ? 0.25 : 0, duration: speed, child: Icon(Icons.add_rounded, color: color)),
               ]),
             ),
             Divider(height: 1, color: color.withValues(alpha: 0.16)),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), child: widget.import),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0), child: widget.import),
           ]);
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
@@ -334,8 +335,8 @@ class _CreateCardState extends State<_CreateCard> {
                   right: small ? -22 : -10,
                   top: small ? -14 : null,
                   bottom: small ? null : -16,
-                  width: small ? 72 : 118,
-                  height: small ? 60 : 76,
+                  width: small ? 60 : 100,
+                  height: small ? 50 : 62,
                   child: IgnorePointer(
                     child: AnimatedScale(
                       scale: _hover ? 1.08 : 1,
@@ -622,6 +623,9 @@ class ActivityRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final file = context.store.byId(item.fileId);
     return ListTile(
+      dense: true,
+      minVerticalPadding: 4,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
       leading: file == null ? const SizedBox(width: 34, child: Icon(Icons.history_rounded)) : KindIcon(file.kind, size: 34),
       title: Text(item.text, maxLines: compact ? 1 : null, overflow: compact ? TextOverflow.ellipsis : null),
       subtitle: Text(timeAgo(item.at)),

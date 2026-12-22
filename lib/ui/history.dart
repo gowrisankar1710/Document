@@ -197,7 +197,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 880),
                     child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 48),
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 40),
                       itemCount: shown.length + 1,
                       itemBuilder: (context, n) => n == 0 ? _head(all) : _row(all, shown, n - 1),
                     ),
@@ -207,12 +207,12 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _stat(IconData icon, String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(color: context.colors.surfaceContainer, borderRadius: BorderRadius.circular(999)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 15, color: context.colors.onSurfaceVariant),
           const SizedBox(width: 6),
-          Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.colors.onSurface)),
+          Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.onSurface)),
         ]),
       );
 
@@ -223,11 +223,11 @@ class _HistoryPageState extends State<HistoryPage> {
           final named = all.where((v) => v.label.isNotEmpty).length;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Panel(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  KindIcon(widget.file.kind, size: 52),
-                  const SizedBox(width: 16),
+                  KindIcon(widget.file.kind, size: 40),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(widget.file.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
@@ -247,8 +247,8 @@ class _HistoryPageState extends State<HistoryPage> {
                       ),
                     ),
                 ]),
-                const SizedBox(height: 16),
-                Wrap(spacing: 8, runSpacing: 8, children: [
+                const SizedBox(height: 10),
+                Wrap(spacing: 6, runSpacing: 6, children: [
                   _stat(Icons.history_rounded, '${all.length} ${all.length == 1 ? 'version' : 'versions'}'),
                   _stat(Icons.people_outline_rounded, '${people.length} ${people.length == 1 ? 'person' : 'people'}'),
                   _stat(Icons.bookmark_border_rounded, '$named named'),
@@ -295,7 +295,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   ]),
                 ),
               ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             Row(children: [
               Expanded(child: Text('Timeline', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
               if (named > 0)
@@ -322,7 +322,7 @@ class _HistoryPageState extends State<HistoryPage> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (day)
         Padding(
-          padding: const EdgeInsets.fromLTRB(2, 14, 4, 10),
+          padding: const EdgeInsets.fromLTRB(2, 10, 4, 6),
           child: Row(children: [
             Icon(Icons.calendar_today_rounded, size: 14, color: muted),
             const SizedBox(width: 8),
@@ -335,12 +335,12 @@ class _HistoryPageState extends State<HistoryPage> {
           SizedBox(
             width: 36,
             child: Stack(alignment: Alignment.topCenter, children: [
-              Positioned(top: 0, bottom: lastOfDay ? null : 0, height: lastOfDay ? 30 : null, child: Container(width: 2, color: context.colors.outlineVariant)),
+              Positioned(top: 0, bottom: lastOfDay ? null : 0, height: lastOfDay ? 26 : null, child: Container(width: 2, color: context.colors.outlineVariant)),
               Positioned(
-                top: 18,
+                top: 14,
                 child: Container(
-                  width: 26,
-                  height: 26,
+                  width: 24,
+                  height: 24,
                   decoration: BoxDecoration(
                     color: i == 0 ? node : context.colors.surface,
                     shape: BoxShape.circle,
@@ -354,25 +354,25 @@ class _HistoryPageState extends State<HistoryPage> {
           const SizedBox(width: 10),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 8),
               child: Panel(
                 padding: EdgeInsets.zero,
                 child: InkWell(
                   onTap: () => _open(i),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+                    padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                            Text(_title(v), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                            Text(_title(v), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                             if (i == 0) _badge(context, 'Current'),
                             if (v.apart) _badge(context, 'Not applied', color: Brand.orange),
                             if (v.label.isNotEmpty) _badge(context, 'Named', color: context.colors.secondary, icon: Icons.bookmark_rounded),
                           ]),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 5),
                           Row(children: [
-                            _Avatar(v.by, size: 22),
+                            _Avatar(v.by, size: 20),
                             const SizedBox(width: 8),
                             Flexible(
                               child: Text('${_who(v, widget.store)}, ${timeText(v.at)}${span.isEmpty ? '' : ' \u00b7 $span'}',
@@ -381,7 +381,7 @@ class _HistoryPageState extends State<HistoryPage> {
                           ]),
                           if (i + 1 < all.length)
                             Padding(
-                              padding: const EdgeInsets.only(top: 8),
+                              padding: const EdgeInsets.only(top: 5),
                               child: FutureBuilder<VersionDiff>(
                                 future: _versions.between(all[i + 1], v),
                                 builder: (_, s) {
@@ -400,8 +400,8 @@ class _HistoryPageState extends State<HistoryPage> {
                       const SizedBox(width: 8),
                       Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
                         _idChip(context, v),
-                        const SizedBox(height: 10),
-                        Icon(Icons.chevron_right_rounded, color: muted),
+                        const SizedBox(height: 6),
+                        Icon(Icons.chevron_right_rounded, color: muted, size: 20),
                       ]),
                     ]),
                   ),
@@ -518,8 +518,8 @@ class _VersionPageState extends State<_VersionPage> {
       if (!_isNow && wide) restore,
     ]);
     final title = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _Avatar(v.by, size: 44),
-      const SizedBox(width: 14),
+      _Avatar(v.by, size: 36),
+      const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -536,14 +536,14 @@ class _VersionPageState extends State<_VersionPage> {
       if (wide) ...[const SizedBox(width: 16), actions],
     ]);
     return Panel(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         title,
-        if (!wide) ...[const SizedBox(height: 14), Align(alignment: Alignment.centerLeft, child: actions)],
-        const SizedBox(height: 16),
+        if (!wide) ...[const SizedBox(height: 10), Align(alignment: Alignment.centerLeft, child: actions)],
+        const SizedBox(height: 10),
         const Divider(),
-        const SizedBox(height: 14),
-        Wrap(spacing: 36, runSpacing: 14, children: [
+        const SizedBox(height: 10),
+        Wrap(spacing: 28, runSpacing: 10, children: [
           _info('Version', _idChip(context, v)),
           _info('Saved', Text(timeAgo(v.at), style: const TextStyle(fontWeight: FontWeight.w600))),
           if (span.isNotEmpty) _info('Editing', Text(span, style: const TextStyle(fontWeight: FontWeight.w600))),
@@ -559,7 +559,7 @@ class _VersionPageState extends State<_VersionPage> {
         appBar: AppBar(title: const Text('Version details')),
         body: LayoutBuilder(builder: (context, box) {
           final wide = box.maxWidth >= 760;
-          final pad = wide ? 24.0 : 16.0;
+          final pad = wide ? 18.0 : 12.0;
           final tabs = Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             SegmentedButton<bool>(
               showSelectedIcon: false,
@@ -580,7 +580,7 @@ class _VersionPageState extends State<_VersionPage> {
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 980),
-                child: _changes(pad, [_header(wide), const SizedBox(height: 16), tabs, const SizedBox(height: 14)]),
+                child: _changes(pad, [_header(wide), const SizedBox(height: 12), tabs, const SizedBox(height: 10)]),
               ),
             );
           }
@@ -592,7 +592,7 @@ class _VersionPageState extends State<_VersionPage> {
       );
 
   Widget _changes(double pad, List<Widget> top) {
-    Widget list(List<Widget> rest) => ListView(padding: EdgeInsets.fromLTRB(pad, 16, pad, 40), children: [...top, ...rest]);
+    Widget list(List<Widget> rest) => ListView(padding: EdgeInsets.fromLTRB(pad, 12, pad, 32), children: [...top, ...rest]);
     Widget empty(Widget state) => list([SizedBox(height: 340, child: state)]);
     final other = _other;
     if (other == null) {
@@ -628,8 +628,8 @@ class _VersionPageState extends State<_VersionPage> {
       final (color, word, icon) = _changeLook(k);
       final n = d.changes.where((c) => c.kind == k).length;
       return Container(
-        constraints: const BoxConstraints(minWidth: 128),
-        padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+        constraints: const BoxConstraints(minWidth: 112),
+        padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
         decoration: BoxDecoration(
           color: n == 0 ? context.colors.surface : color.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(Brand.smallRadius),
@@ -639,7 +639,7 @@ class _VersionPageState extends State<_VersionPage> {
           Icon(icon, size: 18, color: n == 0 ? context.colors.outline : color),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$n', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: n == 0 ? context.colors.onSurfaceVariant : color)),
+            Text('$n', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: n == 0 ? context.colors.onSurfaceVariant : color)),
             Text(word.toLowerCase(), style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant)),
           ]),
         ]),

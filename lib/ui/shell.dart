@@ -123,8 +123,8 @@ class _ShellState extends State<Shell> {
           tooltip: 'Settings',
           onPressed: () => push(const SettingsPage()),
           icon: Container(
-            width: 34,
-            height: 34,
+            width: 30,
+            height: 30,
             alignment: Alignment.center,
             decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: Brand.accent)),
             child: store.userName.isEmpty
@@ -141,7 +141,7 @@ class _ShellState extends State<Shell> {
 
   Widget _wide(BuildContext context, double width) {
     Widget item(String label, IconData icon, bool on, VoidCallback tap) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
           child: Material(
             color: on ? context.colors.primaryContainer : Colors.transparent,
             borderRadius: BorderRadius.circular(Brand.smallRadius),
@@ -149,26 +149,26 @@ class _ShellState extends State<Shell> {
             child: InkWell(
               onTap: tap,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Row(children: [
-                  Icon(icon, size: 21, color: on ? context.colors.primary : context.colors.onSurfaceVariant),
-                  const SizedBox(width: 14),
+                  Icon(icon, size: 19, color: on ? context.colors.primary : context.colors.onSurfaceVariant),
+                  const SizedBox(width: 12),
                   Expanded(
                       child: Text(label,
-                          style: TextStyle(fontSize: 14.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? context.colors.onPrimaryContainer : context.colors.onSurface))),
+                          style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? context.colors.onPrimaryContainer : context.colors.onSurface))),
                 ]),
               ),
             ),
           ),
         );
     Widget heading(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(28, 18, 20, 6),
+          padding: const EdgeInsets.fromLTRB(22, 14, 16, 4),
           child: Text(text.toUpperCase(),
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: context.colors.onSurfaceVariant.withValues(alpha: 0.8))),
         );
     final rail = [
       Padding(
-        padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+        padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
         child: _NewButton(onPressed: () => newMenu(context)),
       ),
       for (final t in _Tab.values) ...[
@@ -186,15 +186,15 @@ class _ShellState extends State<Shell> {
             Material(
               color: glass,
               child: Container(
-                height: 68,
+                height: 58,
                 decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.colors.outlineVariant))),
                 padding: const EdgeInsets.only(left: 22),
                 child: Row(children: [
-                  const AppLogo(),
-                  const SizedBox(width: 12),
-                  const Text('Document', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                  const AppLogo(size: 30),
+                  const SizedBox(width: 10),
+                  const Text('Document', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                   const Spacer(),
-                  SizedBox(width: width > 1000 ? 460 : 300, child: _searchField()),
+                  SizedBox(width: width > 1000 ? 400 : 280, child: _searchField()),
                   const SizedBox(width: 10),
                   ..._topActions(context),
                 ]),
@@ -202,7 +202,7 @@ class _ShellState extends State<Shell> {
             ),
             Expanded(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Material(color: glass, child: SizedBox(width: 232, child: ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: rail))),
+                Material(color: glass, child: SizedBox(width: 208, child: ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: rail))),
                 VerticalDivider(width: 1, color: context.colors.outlineVariant),
                 Expanded(child: _page()),
               ]),
@@ -227,13 +227,13 @@ class _ShellState extends State<Shell> {
           titleSpacing: 16,
           backgroundColor: context.colors.surface.withValues(alpha: 0.86),
           title: const Row(children: [
-            AppLogo(size: 32),
-            SizedBox(width: 10),
-            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Document', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.5)))),
+            AppLogo(size: 28),
+            SizedBox(width: 8),
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Document', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.4)))),
           ]),
           actions: _topActions(context),
           bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(60), child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: _searchField())),
+              preferredSize: const Size.fromHeight(52), child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 10), child: _searchField())),
         ),
         body: AppBackground(child: _page()),
         floatingActionButton: _tab == _Tab.home || _tab == _Tab.recent
@@ -282,11 +282,11 @@ class _NewButton extends StatelessWidget {
           child: InkWell(
             onTap: onPressed,
             child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               child: Row(children: [
-                Icon(Icons.add_rounded, color: Colors.white, size: 22),
-                SizedBox(width: 12),
-                Text('New', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+                Icon(Icons.add_rounded, color: Colors.white, size: 20),
+                SizedBox(width: 10),
+                Text('New', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
               ]),
             ),
           ),
