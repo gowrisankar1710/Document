@@ -186,7 +186,29 @@ class _SheetGridState extends State<SheetGrid> {
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) {
+    // The bars sit on the edges of the view, not at the far end of the
+    // sheet. Where cells cannot be picked, a mouse drag moves the sheet.
+    final base = ScrollConfiguration.of(context);
+    return ScrollConfiguration(
+      behavior: base.copyWith(
+        scrollbars: false,
+        dragDevices: {...base.dragDevices, if (widget.onSelect == null) PointerDeviceKind.mouse},
+      ),
+      child: Scrollbar(
+        controller: _v,
+        thumbVisibility: true,
+        child: Scrollbar(
+          controller: _h,
+          thumbVisibility: true,
+          notificationPredicate: (n) => n.depth == 1,
+          child: _cells(),
+        ),
+      ),
+    );
+  }
+
+  Widget _cells() => SingleChildScrollView(
           controller: _v,
           child: SingleChildScrollView(
             controller: _h,
