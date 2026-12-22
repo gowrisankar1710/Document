@@ -1,0 +1,6 @@
+# Copy to key.properties and fill in to sign release builds.
+# Never commit key.properties or the keystore.
+storeFile=/absolute/path/to/upload-keystore.jks
+storePassword=
+keyAlias=upload
+keyPassword=
