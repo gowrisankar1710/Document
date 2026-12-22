@@ -4,11 +4,13 @@ import 'dart:ui' as ui;
 
 import 'package:document/core/formula.dart';
 import 'package:document/core/models.dart';
+import 'package:document/core/ooxml.dart';
 import 'package:document/core/rich_text.dart';
 import 'package:document/core/store.dart';
 import 'package:document/core/version_diff.dart';
 import 'package:document/editors/doc_editor.dart';
 import 'package:document/editors/sheet_editor.dart';
+import 'package:document/ui/actions.dart';
 import 'package:document/ui/history.dart';
 import 'package:document/ui/kit.dart';
 import 'package:flutter/rendering.dart';
@@ -305,6 +307,72 @@ void main() {
       await b.saveIndex();
       final again = await WorkspaceStore.open(b.root);
       expect((await again.history(again.files.single)).where((v) => v.apart).length, 1);
+    });
+
+    test('a shared Word file keeps one history for everyone who edits it', () async {
+      final a = await newStore(), b = await newStore();
+      a
+        ..userName = 'Asha'
+        ..accountId = 'asha';
+      b
+        ..userName = 'Ravi'
+        ..accountId = 'ravi';
+      Future<Uint8List> word(WorkspaceStore s, FileMeta f) => exportFile(s, f, 'docx');
+      final f = await a.create(FileKind.document, 'Plan', text('One'));
+      a.sealVersion(f);
+      await a.save(f, text('Two'));
+
+      // Ravi imports it: the same file, with Asha's history.
+      var g = await b.importFile('Plan.docx', await word(a, f));
+      expect(g.id, f.id);
+      expect((await b.history(g)).map((v) => v.by), ['Asha', 'Asha']);
+      expect(b.lastImport, isNull);
+
+      // Ravi edits and sends it back: Asha's file gets Ravi's version.
+      await b.save(g, text('Two, by Ravi'));
+      final back = await a.importFile('Plan.docx', await word(b, g));
+      expect(back, same(a.byId(f.id)));
+      expect(a.files.length, 1);
+      expect(a.lastImport, 'Plan now has the changes by Ravi.');
+      expect(DocContent.fromJson(await a.load(back)).plainText, 'Two, by Ravi');
+      var h = await a.history(back);
+      expect(h.map((v) => v.by), ['Ravi', 'Asha', 'Asha']);
+      expect(h.first.account, 'ravi');
+
+      // The same file again changes nothing.
+      await a.importFile('Plan.docx', await word(b, b.byId(f.id)!));
+      expect(a.lastImport, 'You already have every change in Plan.');
+      expect((await a.history(back)).length, 3);
+
+      // Both edit at once: neither overwrites the other.
+      await a.save(back, text('Asha again'));
+      g = b.byId(f.id)!;
+      await b.save(g, text('Ravi again'));
+      await a.importFile('Plan.docx', await word(b, g));
+      expect(a.lastImport, 'Ravi also changed Plan. You kept yours; theirs is in version history.');
+      expect(DocContent.fromJson(await a.load(back)).plainText, 'Asha again');
+      h = await a.history(back);
+      expect([for (final v in h) await held(a, back, v)], ['Asha again', 'Ravi again', 'Two, by Ravi', 'Two', 'One']);
+      expect(h[1].apart, isTrue);
+      expect(h[1].by, 'Ravi');
+    });
+
+    test('a shared Office file that was changed elsewhere is imported on its own', () async {
+      final a = await newStore(), b = await newStore();
+      final f = await a.create(FileKind.document, 'Plan', text('One'));
+      final bytes = await exportFile(a, f, 'docx');
+      // The Word file itself opens like any other.
+      expect(DocContent.fromJson(WorkspaceStore.readImport('Plan.docx', bytes).content).plainText, 'One');
+      // As if Word had saved it: the content no longer matches the history.
+      final zip = ZipReader(bytes), out = ZipWriter();
+      for (final n in zip.names) {
+        final data = zip.read(n)!;
+        out.addBytes(n, n == 'word/document.xml' ? utf8.encode(utf8.decode(data).replaceFirst('One', 'Uno')) : data);
+      }
+      final g = await b.importFile('Plan.docx', out.build());
+      expect(g.id, isNot(f.id));
+      expect(DocContent.fromJson(await b.load(g)).plainText, 'Uno');
+      expect((await b.history(g)).length, 1);
     });
 
     test('an old version can be saved as a separate file', () async {

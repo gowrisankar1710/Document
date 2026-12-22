@@ -40,7 +40,20 @@ class _ShellState extends State<Shell> {
     });
   }
 
-  Widget _page() {
+  /// The current page, faded and lifted in when it changes.
+  Widget _page() => AnimatedSwitcher(
+        duration: motion(context, 260),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (child, a) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(position: Tween(begin: const Offset(0, 0.015), end: Offset.zero).animate(a), child: child),
+        ),
+        layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
+        child: _pageFor(),
+      );
+
+  Widget _pageFor() {
     final query = _search.text.trim();
     if (query.isNotEmpty) {
       return FilesPage(
@@ -260,7 +273,7 @@ class _NewButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: const LinearGradient(colors: Brand.accent),
           borderRadius: BorderRadius.circular(Brand.smallRadius),
-          boxShadow: [BoxShadow(color: Brand.indigo.withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 6))],
+          boxShadow: [BoxShadow(color: Brand.teal.withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 6))],
         ),
         child: Material(
           color: Colors.transparent,

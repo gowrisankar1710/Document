@@ -469,6 +469,27 @@ class WorkspaceStore extends ChangeNotifier {
   };
 
   Future<FileMeta> importFile(String fileName, Uint8List bytes) async {
+    lastImport = null;
+    final carried = _carried(bytes);
+    if (carried != null) {
+      final known = {for (final f in files) f.id};
+      final results = await _restore(carried);
+      if (results.length == 1) {
+        final (:file, :how, :by) = results.single;
+        bool existedBefore(FileMeta f) => known.contains(f.id);
+        final who = by.isEmpty ? 'someone else' : by;
+        lastImport = switch (how) {
+          _Relation.behind => 'You already have every change in ${file.name}.',
+          _Relation.ahead => existedBefore(file) ? '${file.name} now has the changes by $who.' : null,
+          _Relation.apart => '$who also changed ${file.name}. You kept yours; theirs is in version history.',
+        };
+        if (lastImport != null && how != _Relation.apart) log(lastImport!, fileId: file.id);
+        if (how == _Relation.ahead && !existedBefore(file)) log('You imported $fileName', fileId: file.id);
+        if (file.trashedAt != null) file.trashedAt = null;
+        await saveIndex();
+        return file;
+      }
+    }
     final f = readImport(fileName, bytes);
     return create(f.kind, f.name, f.content, assets: f.assets, note: 'You imported $fileName');
   }
@@ -476,8 +497,10 @@ class WorkspaceStore extends ChangeNotifier {
   /// Reads a file from another app without storing it.
   static ({FileKind kind, String name, Map<String, dynamic> content, Map<String, Uint8List> assets}) readImport(String fileName, Uint8List bytes) {
     final dot = fileName.lastIndexOf('.');
-    final ext = dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase();
+    final named = dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase();
     final name = dot <= 0 ? fileName : fileName.substring(0, dot);
+    // What the file holds counts, not its name: a file can be renamed.
+    final ext = _sniff(bytes, named);
     String text() => utf8.decode(bytes, allowMalformed: true);
     ({FileKind kind, String name, Map<String, dynamic> content, Map<String, Uint8List> assets}) as(FileKind k, Map<String, dynamic> json, [Map<String, Uint8List> assets = const {}]) =>
         (kind: k, name: name, content: json, assets: assets);
@@ -503,13 +526,54 @@ class WorkspaceStore extends ChangeNotifier {
     }
   }
 
-  Future<Uint8List> backup() async {
+  /// The type of a file from its first bytes, or [named] when they do not
+  /// tell. Explains files that cannot be imported whatever their name.
+  static String _sniff(Uint8List b, String named) {
+    bool starts(List<int> sig) => b.length >= sig.length && [for (var i = 0; i < sig.length; i++) b[i] == sig[i]].every((x) => x);
+    final as = named.isEmpty ? '' : ' named .$named';
+    if (starts('%PDF'.codeUnits)) {
+      throw FormatException('This is a PDF file$as. A PDF cannot be edited here. '
+          'Export the file as Word, Excel or PowerPoint instead, then import that.');
+    }
+    if (starts(const [0xD0, 0xCF, 0x11, 0xE0])) {
+      throw FormatException('This is an older Office file$as (.doc, .xls or .ppt). Save it as .docx, .xlsx or .pptx and import it again.');
+    }
+    if (starts(const [0x50, 0x4B, 0x03, 0x04])) {
+      final ZipReader zip;
+      try {
+        zip = ZipReader(b);
+      } on FormatException {
+        return named;
+      }
+      final names = zip.names.toSet();
+      if (names.contains('word/document.xml')) return 'docx';
+      if (names.contains('xl/workbook.xml')) return 'xlsx';
+      if (names.contains('ppt/presentation.xml')) return 'pptx';
+      if (names.contains('workspace.json')) {
+        throw const FormatException('This is a backup of Document files. Restore it from Settings instead of importing it.');
+      }
+      if (const ['docx', 'xlsx', 'pptx'].contains(named)) {
+        throw FormatException('This file$as is a ZIP archive, not a ${named == 'docx' ? 'Word' : named == 'xlsx' ? 'Excel' : 'PowerPoint'} file.');
+      }
+      return named;
+    }
+    if (const ['docx', 'xlsx', 'pptx'].contains(named)) {
+      throw FormatException('This file is named .$named but is not a ${named == 'docx' ? 'Word' : named == 'xlsx' ? 'Excel' : 'PowerPoint'} file. '
+          'It may be a different kind of file, or it was not saved completely. Export it again and import the new file.');
+    }
+    return named;
+  }
+
+  Future<Uint8List> backup() => _bundle(files);
+
+  /// Files with their history and pictures, as one ZIP.
+  Future<Uint8List> _bundle(List<FileMeta> list) async {
     await _queue;
-    // A version in a backup is never added to afterwards.
-    _sealed.addAll(files.map((f) => f.id));
+    // A version that was sent or backed up is never added to afterwards.
+    _sealed.addAll(list.map((f) => f.id));
     final zip = ZipWriter();
-    zip.addText('workspace.json', jsonEncode({'version': 1, 'files': [for (final f in files) f.toJson()]}));
-    for (final f in files) {
+    zip.addText('workspace.json', jsonEncode({'version': 1, 'files': [for (final f in list) f.toJson()]}));
+    for (final f in list) {
       await for (final e in Directory(_dir(f.id)).list(recursive: true)) {
         if (e is File && !e.path.endsWith('.tmp')) {
           zip.addBytes('files/${f.id}/${e.path.substring(_dir(f.id).length + 1)}', await e.readAsBytes());
@@ -583,10 +647,20 @@ class WorkspaceStore extends ChangeNotifier {
   /// changed, the one here stays and the other is kept in its history.
   Future<({int restored, int apart})> restoreBackup(Uint8List bytes) async {
     final zip = ZipReader(bytes);
-    final index = zip.read('workspace.json');
-    if (index == null) throw const FormatException('This is not a Document backup.');
-    final j = jsonDecode(utf8.decode(index)) as Map<String, dynamic>;
-    var restored = 0, apart = 0;
+    if (zip.read('workspace.json') == null) throw const FormatException('This is not a Document backup.');
+    final results = await _restore(zip);
+    final restored = results.where((r) => r.how == _Relation.ahead).length;
+    final apart = results.where((r) => r.how == _Relation.apart).length;
+    if (restored > 0 || apart == 0) log('You restored $restored ${restored == 1 ? 'file' : 'files'} from a backup');
+    await saveIndex();
+    return (restored: restored, apart: apart);
+  }
+
+  /// Brings in the files of a backup or of a shared file, with their history.
+  /// Gives each file as it is here afterwards, and how it was brought in.
+  Future<List<({FileMeta file, _Relation how, String by})>> _restore(ZipReader zip) async {
+    final j = jsonDecode(utf8.decode(zip.read('workspace.json')!)) as Map<String, dynamic>;
+    final results = <({FileMeta file, _Relation how, String by})>[];
     for (final raw in j['files'] as List? ?? const []) {
       final f = FileMeta.fromJson(Map<String, dynamic>.from(raw as Map));
       if (!RegExp(r'^[a-z0-9]+$').hasMatch(f.id)) continue;
@@ -594,8 +668,12 @@ class WorkspaceStore extends ChangeNotifier {
       final content = zip.read('files/${f.id}/content.json');
       if (content == null) continue;
       final theirs = _backupVersions(zip, f.id);
+      final by = theirs.lastOrNull?.by ?? '';
       final relation = existing == null ? _Relation.ahead : await _serial(() => _relation(f.id, theirs, content));
-      if (relation == _Relation.behind) continue;
+      if (relation == _Relation.behind) {
+        results.add((file: existing!, how: relation, by: by));
+        continue;
+      }
       final prefix = 'files/${f.id}/assets/';
       for (final n in zip.names.where((n) => n.startsWith(prefix))) {
         final asset = n.substring(prefix.length);
@@ -608,8 +686,17 @@ class WorkspaceStore extends ChangeNotifier {
         final v = await _serial(() => _keepApart(existing!, f, zip, theirs, content));
         log('${v.by.isEmpty ? 'Someone' : v.by} also changed ${existing!.name}. '
             'Your copy was kept and theirs is in its version history.', fileId: f.id);
-        apart++;
+        results.add((file: existing, how: relation, by: by));
         continue;
+      }
+      if (existing != null) {
+        // How it is kept here is not part of the change.
+        f
+          ..starred = existing.starred
+          ..opened = existing.opened
+          ..trashedAt = existing.trashedAt
+          ..shares.clear()
+          ..shares.addAll(existing.shares);
       }
       await _serial(() async {
         await _mergeHistory(f, zip);
@@ -619,12 +706,69 @@ class WorkspaceStore extends ChangeNotifier {
       });
       if (existing != null) files.remove(existing);
       files.add(f);
-      restored++;
+      results.add((file: f, how: relation, by: by));
     }
-    if (restored > 0 || apart == 0) log('You restored $restored ${restored == 1 ? 'file' : 'files'} from a backup');
-    await saveIndex();
-    return (restored: restored, apart: apart);
+    return results;
   }
+
+  // ------------------------------------------------- history in Office files
+  //
+  // A Word, Excel or PowerPoint file exported from here carries the file's
+  // history, so whoever imports it gets the same file, and edits from both
+  // sides end up in one history. Office apps leave the extra part alone when
+  // they open the file; if one saves it, the check no longer matches and the
+  // file is imported as an ordinary one.
+
+  static const _historyPart = 'docapp/history.bin';
+  static const _checkPart = 'docapp/check.txt';
+
+  /// What an Office file holds apart from the history, to see if it changed.
+  static String _fingerprint(ZipReader zip) => [
+        for (final n in zip.names.toList()..sort())
+          if (n != '[Content_Types].xml' && !n.startsWith('docapp/')) '$n ${crc32(zip.read(n)!)}',
+      ].join('\n');
+
+  /// Puts the history of [f] into its exported Office file.
+  Future<Uint8List> withHistory(FileMeta f, Uint8List office) async {
+    final bundle = await _bundle([f]);
+    final zip = ZipReader(office);
+    final out = ZipWriter();
+    for (final n in zip.names) {
+      if (n == '[Content_Types].xml') {
+        var types = utf8.decode(zip.read(n)!);
+        for (final (ext, type) in const [('bin', 'application/octet-stream'), ('txt', 'text/plain')]) {
+          if (!types.contains('Extension="$ext"')) {
+            types = types.replaceFirstMapped(RegExp(r'<Types[^>]*>'), (m) => '${m[0]}<Default Extension="$ext" ContentType="$type"/>');
+          }
+        }
+        out.addText(n, types);
+      } else {
+        out.addBytes(n, zip.read(n)!);
+      }
+    }
+    out
+      ..addBytes(_historyPart, bundle)
+      ..addText(_checkPart, _fingerprint(zip));
+    return out.build();
+  }
+
+  /// The history an Office file carries, if it has one and the file was not
+  /// changed elsewhere since.
+  static ZipReader? _carried(Uint8List bytes) {
+    try {
+      if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B) return null;
+      final zip = ZipReader(bytes);
+      final bundle = zip.read(_historyPart), check = zip.read(_checkPart);
+      if (bundle == null || check == null || utf8.decode(check) != _fingerprint(zip)) return null;
+      final inner = ZipReader(bundle);
+      return inner.read('workspace.json') == null ? null : inner;
+    } on Object {
+      return null;
+    }
+  }
+
+  /// What happened to the last imported file, to tell the person.
+  String? lastImport;
 
   /// Makes a new file from an old version, and leaves this one as it is.
   Future<FileMeta> copyVersion(FileMeta f, FileVersion v) async {

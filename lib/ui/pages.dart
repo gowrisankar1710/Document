@@ -86,7 +86,12 @@ class _FilesPageState extends State<FilesPage> {
             : list.isEmpty
                 ? const EmptyState(icon: Icons.filter_alt_outlined, title: 'Nothing matches', message: 'Try a different filter.')
                 : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 100), children: [
-                    Panel(padding: const EdgeInsets.symmetric(vertical: 6), child: Column(children: [for (final f in list) FileRow(f, subtitle: widget.subtitle?.call(f))])),
+                    Panel(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(children: [
+                          // A file that appears, or moves to the top, slides in.
+                          for (final (i, f) in list.indexed) Reveal(key: ValueKey(f.id), order: i.clamp(0, 8), distance: 10, child: FileRow(f, subtitle: widget.subtitle?.call(f))),
+                        ])),
                   ]),
       ),
     ]);
@@ -114,22 +119,22 @@ class HomePage extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1800),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _Greeting(store.userName),
+                Reveal(child: _Greeting(store.userName)),
                 gap,
-                const _CreateCards(),
+                const Reveal(order: 1, child: _CreateCards()),
                 gap,
                 if (wide)
-                  IntrinsicHeight(
+                  Reveal(order: 2, child: IntrinsicHeight(
                     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Expanded(flex: 5, child: recent),
                       const SizedBox(width: 20),
                       Expanded(flex: 3, child: _ActivityPanel(rows)),
                     ]),
-                  )
+                  ))
                 else
-                  recent,
+                  Reveal(order: 2, child: recent),
                 gap,
-                _TemplatesPanel(onSeeTemplates),
+                Reveal(order: 3, child: _TemplatesPanel(onSeeTemplates)),
               ]),
             ),
           ),
@@ -159,7 +164,7 @@ class _Greeting extends StatelessWidget {
       final buttons = Wrap(spacing: 10, runSpacing: 10, children: [
         FilledButton.icon(
           onPressed: () => newMenu(context),
-          style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.indigo),
+          style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.deep),
           icon: const Icon(Icons.add_rounded, size: 20),
           label: const Text('Create new'),
         ),
@@ -174,8 +179,8 @@ class _Greeting extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4338CA), Color(0xFF6D28D9), Color(0xFF9333EA)]),
-          boxShadow: [BoxShadow(color: Brand.indigo.withValues(alpha: 0.25), blurRadius: 30, offset: const Offset(0, 12))],
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: Brand.hero),
+          boxShadow: [BoxShadow(color: Brand.teal.withValues(alpha: 0.25), blurRadius: 30, offset: const Offset(0, 12))],
         ),
         child: Stack(children: [
           // Soft rings for depth; they hold no information.
@@ -237,42 +242,7 @@ class _CreateCards extends StatelessWidget {
       icon: Icon(Icons.file_download_outlined, size: 18, color: Brand.of(k)),
       label: Text(_imports[k]!));
 
-  Widget _card(BuildContext context, FileKind k, bool small) {
-    final title = Text(k.label, maxLines: 1, style: TextStyle(fontSize: small ? 14 : 17, fontWeight: FontWeight.w600));
-    return Material(
-      color: Color.alphaBlend(Brand.of(k).withValues(alpha: 0.07), context.colors.surface),
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18), side: BorderSide(color: Brand.of(k).withValues(alpha: 0.22))),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => createBlank(context, k),
-        child: small
-            ? Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-                child: Column(children: [KindIcon(k, size: 44), const SizedBox(height: 10), FittedBox(fit: BoxFit.scaleDown, child: title)]),
-              )
-            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-                  child: Row(children: [
-                    KindIcon(k, size: 52),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        title,
-                        const SizedBox(height: 3),
-                        Text(_lines[k]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant)),
-                      ]),
-                    ),
-                    Icon(Icons.add_rounded, color: Brand.of(k)),
-                  ]),
-                ),
-                Divider(height: 1, color: Brand.of(k).withValues(alpha: 0.16)),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), child: _import(context, k)),
-              ]),
-      ),
-    );
-  }
+  Widget _card(BuildContext context, FileKind k, bool small) => _CreateCard(k, small: small, line: _lines[k]!, import: small ? null : _import(context, k));
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
@@ -290,6 +260,103 @@ class _CreateCards extends StatelessWidget {
           SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final k in FileKind.values) _import(context, k)])),
         ]);
       });
+}
+
+/// A card that makes a new file of [kind], with a drawing of one behind it.
+/// On hover it lifts and the drawing moves a little.
+class _CreateCard extends StatefulWidget {
+  const _CreateCard(this.kind, {required this.small, required this.line, this.import});
+  final FileKind kind;
+  final bool small;
+  final String line;
+  final Widget? import;
+  @override
+  State<_CreateCard> createState() => _CreateCardState();
+}
+
+class _CreateCardState extends State<_CreateCard> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = widget.kind, small = widget.small, color = Brand.of(k);
+    final speed = motion(context, 220);
+    final title = Text(k.label, maxLines: 1, style: TextStyle(fontSize: small ? 14 : 17, fontWeight: FontWeight.w700, letterSpacing: -0.2));
+    final body = small
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+            child: Column(children: [KindIcon(k, size: 44), const SizedBox(height: 10), FittedBox(fit: BoxFit.scaleDown, child: title)]),
+          )
+        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+              child: Row(children: [
+                KindIcon(k, size: 52),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    title,
+                    const SizedBox(height: 3),
+                    Text(widget.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant)),
+                  ]),
+                ),
+                AnimatedRotation(turns: _hover ? 0.25 : 0, duration: speed, child: Icon(Icons.add_rounded, color: color)),
+              ]),
+            ),
+            Divider(height: 1, color: color.withValues(alpha: 0.16)),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), child: widget.import),
+          ]);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedSlide(
+        offset: Offset(0, _hover ? -0.025 : 0),
+        duration: speed,
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
+          duration: speed,
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [BoxShadow(color: color.withValues(alpha: _hover ? 0.22 : 0.0), blurRadius: 24, offset: const Offset(0, 10))],
+          ),
+          child: Material(
+            color: Color.alphaBlend(color.withValues(alpha: 0.07), context.colors.surface),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: color.withValues(alpha: _hover ? 0.45 : 0.22))),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => createBlank(context, k),
+              child: Stack(children: [
+                // The drawing sits behind, at the right, and drifts on hover.
+                // Kept clear of the text: beside the import link on wide
+                // cards, in the top corner on small ones.
+                Positioned(
+                  right: small ? -22 : -10,
+                  top: small ? -14 : null,
+                  bottom: small ? null : -16,
+                  width: small ? 72 : 118,
+                  height: small ? 60 : 76,
+                  child: IgnorePointer(
+                    child: AnimatedScale(
+                      scale: _hover ? 1.08 : 1,
+                      duration: motion(context, 320),
+                      curve: Curves.easeOutBack,
+                      child: AnimatedRotation(
+                        turns: _hover ? -0.012 : 0.012,
+                        duration: motion(context, 320),
+                        child: AnimatedOpacity(opacity: _hover ? 0.95 : (small ? 0.4 : 0.7), duration: speed, child: KindArt(k)),
+                      ),
+                    ),
+                  ),
+                ),
+                body,
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _RecentPanel extends StatelessWidget {
@@ -314,7 +381,7 @@ class _RecentPanel extends StatelessWidget {
             ]),
           )
         else
-          for (final f in files) FileRow(f, subtitle: '${f.kind.label} · Edited ${timeAgo(f.modified)}'),
+          for (final (i, f) in files.indexed) Reveal(key: ValueKey(f.id), order: i, distance: 10, child: FileRow(f, subtitle: '${f.kind.label} · Edited ${timeAgo(f.modified)}')),
       ]),
     );
   }

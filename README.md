@@ -38,8 +38,13 @@ Changes by one person less than 2 minutes apart are one version, up to 10 minute
 Old versions are kept as `history/<version>.gz` in the file's folder and are never removed.
 `lib/core/version_diff.dart` compares two versions; the screens are in `lib/ui/history.dart`.
 
-Files are never synced, so two people's copies of a file only meet when a backup is restored.
-`WorkspaceStore.restoreBackup` then works like commits: a copy that was made from the one here
+Word, Excel and PowerPoint files exported from the app carry the file's history in an extra
+part (`docapp/history.bin`, with `docapp/check.txt` to notice changes made in other apps). Importing
+one joins the copy that is already here, so everyone's edits are in one history; a file that was
+changed in Office since is imported as a new file. PDF, CSV, Markdown and text carry no history.
+
+Files are never synced, so two people's copies of a file only meet through a shared file or a backup.
+Both then work like commits: a copy that was made from the one here
 replaces it (a fast-forward), an older copy changes nothing, and when both were changed the copy
 here stays current and the other is kept in its history as a version marked "Not applied". Any
 version can be restored, or saved as a separate file with `copyVersion`.

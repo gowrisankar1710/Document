@@ -10,7 +10,7 @@ import 'kit.dart';
 import 'render.dart';
 import 'sheet_grid.dart';
 
-const _red = Color(0xFFD93A3F), _green = Color(0xFF12A56F);
+const _red = Color(0xFFDC2626), _green = Color(0xFF0E9F6E);
 
 /// Opens the history of a file. Pass the [session] when it is being edited, so
 /// that restoring an old version shows up there and can be undone.
@@ -34,21 +34,106 @@ String _title(FileVersion v) => v.label.isNotEmpty
     : v.apart
         ? v.by.isEmpty ? 'Changes made elsewhere' : 'Changes by ${v.by}'
         : switch (v.kind) {
-        'created' => v.note.isEmpty || v.note.startsWith('You created') ? 'Created' : v.note.replaceFirst(RegExp('^You '), '').replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase()),
-        'start' => 'First recorded version',
-        'backup' => 'From a backup',
-        'restored' => v.note,
-        _ => 'Edited',
-      };
-Widget _badge(BuildContext context, String text, {bool warn = false}) => Container(
-      margin: const EdgeInsets.only(left: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-          color: warn ? Brand.orange.withValues(alpha: 0.16) : context.colors.surfaceContainerHighest, borderRadius: BorderRadius.circular(10)),
-      child: Text(text, style: TextStyle(fontSize: 12, color: warn ? Brand.orange : context.colors.primary, fontWeight: FontWeight.w600)),
-    );
+            'created' => v.note.isEmpty || v.note.startsWith('You created') ? 'Created' : v.note.replaceFirst(RegExp('^You '), '').replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase()),
+            'start' => 'First recorded version',
+            'backup' => 'From a backup',
+            'restored' => v.note,
+            _ => 'Edited',
+          };
 
 String _who(FileVersion v, WorkspaceStore s) => v.by.isEmpty ? 'Unknown person' : v.account.isNotEmpty && v.account == s.accountId ? '${v.by} (you)' : v.by;
+
+/// Short form of a version id, like a short commit hash. Ids start with the
+/// time, so the end is what tells them apart.
+String _shortId(FileVersion v) => v.id.length > 7 ? v.id.substring(v.id.length - 7) : v.id;
+
+/// How long a version was being worked on, or empty for a single save.
+String _span(FileVersion v) {
+  final d = v.at.difference(v.from);
+  if (d.inMinutes < 1) return '';
+  return d.inMinutes == 1 ? '1 min of edits' : '${d.inMinutes} mins of edits';
+}
+
+IconData _kindIcon(FileVersion v) => v.apart
+    ? Icons.call_split_rounded
+    : v.label.isNotEmpty
+        ? Icons.bookmark_rounded
+        : switch (v.kind) {
+            'created' => Icons.add_circle_outline_rounded,
+            'restored' => Icons.restore_rounded,
+            'backup' => Icons.cloud_download_outlined,
+            'start' => Icons.flag_outlined,
+            _ => Icons.edit_outlined,
+          };
+
+const _avatarColors = [Color(0xFF087F9E), Color(0xFF0E9F6E), Color(0xFFF2620F), Color(0xFFDB2777), Color(0xFF2563EB), Color(0xFF155E75), Color(0xFFCA8A04)];
+
+/// A round picture with the first letter of a name, in a colour of its own.
+class _Avatar extends StatelessWidget {
+  const _Avatar(this.name, {this.size = 36});
+  final String name;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final color = name.isEmpty ? context.colors.onSurfaceVariant : _avatarColors[name.codeUnits.fold(0, (a, b) => a + b) % _avatarColors.length];
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: context.colors.surface, width: size > 30 ? 2 : 1.5)),
+      child: name.isEmpty
+          ? Icon(Icons.person_rounded, color: Colors.white, size: size * 0.55)
+          : Text(name.characters.first.toUpperCase(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * 0.42)),
+    );
+  }
+}
+
+Widget _badge(BuildContext context, String text, {Color? color, IconData? icon}) {
+  final c = color ?? context.colors.primary;
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      if (icon != null) Padding(padding: const EdgeInsets.only(right: 4), child: Icon(icon, size: 13, color: c)),
+      Text(text, style: TextStyle(fontSize: 12, color: c, fontWeight: FontWeight.w700)),
+    ]),
+  );
+}
+
+/// The id of a version, in a small box like a commit hash.
+Widget _idChip(BuildContext context, FileVersion v) => Tooltip(
+      message: 'Version ${v.id}',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+            color: context.colors.surfaceContainer, borderRadius: BorderRadius.circular(6), border: Border.all(color: context.colors.outlineVariant)),
+        child: Text(_shortId(v),
+            style: TextStyle(fontFamily: 'monospace', fontFamilyFallback: const ['Menlo', 'Courier'], fontSize: 12, color: context.colors.onSurfaceVariant)),
+      ),
+    );
+
+(Color, String, IconData) _changeLook(ChangeKind k) => switch (k) {
+      ChangeKind.added => (_green, 'Added', Icons.add_rounded),
+      ChangeKind.removed => (_red, 'Removed', Icons.remove_rounded),
+      ChangeKind.changed => (Brand.blue, 'Changed', Icons.edit_rounded),
+      ChangeKind.moved => (Brand.orange, 'Moved', Icons.swap_vert_rounded),
+    };
+
+/// Counts of each kind of change, as small coloured marks.
+class _DiffMarks extends StatelessWidget {
+  const _DiffMarks(this.diff);
+  final VersionDiff diff;
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 6, runSpacing: 4, children: [
+        for (final k in ChangeKind.values)
+          if (diff.changes.where((c) => c.kind == k).length case final n when n > 0)
+            Tooltip(
+              message: '$n ${_changeLook(k).$2.toLowerCase()}',
+              child: Text('${switch (k) { ChangeKind.added => '+', ChangeKind.removed => '\u2212', ChangeKind.changed => '~', ChangeKind.moved => '\u2195' }}$n',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _changeLook(k).$1)),
+            ),
+      ]);
+}
 
 /// Reads versions once and works out what changed between them.
 class _Versions {
@@ -75,6 +160,7 @@ class _HistoryPageState extends State<HistoryPage> {
   late final _versions = _Versions(widget.store, widget.file);
   List<FileVersion>? _all;
   bool _failed = false;
+  bool _namedOnly = false;
 
   @override
   void initState() {
@@ -99,6 +185,7 @@ class _HistoryPageState extends State<HistoryPage> {
   @override
   Widget build(BuildContext context) {
     final all = _all;
+    final shown = all == null ? const <int>[] : [for (var i = 0; i < all.length; i++) if (!_namedOnly || all[i].label.isNotEmpty || i == 0) i];
     return Scaffold(
       appBar: AppBar(title: const Text('Version history')),
       body: _failed
@@ -108,105 +195,221 @@ class _HistoryPageState extends State<HistoryPage> {
               : Align(
                   alignment: Alignment.topCenter,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
+                    constraints: const BoxConstraints(maxWidth: 880),
                     child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                      itemCount: all.length + 1,
-                      itemBuilder: (context, i) => i == 0 ? _head(all) : _row(all, i - 1),
+                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 48),
+                      itemCount: shown.length + 1,
+                      itemBuilder: (context, n) => n == 0 ? _head(all) : _row(all, shown, n - 1),
                     ),
                   ),
                 ),
     );
   }
 
-  Widget _head(List<FileVersion> all) => ListenableBuilder(
-        listenable: widget.store,
-        builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(widget.file.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 2),
-          Text('${all.length} ${all.length == 1 ? 'version' : 'versions'}', style: TextStyle(color: context.colors.onSurfaceVariant)),
-          if (all.any((v) => v.apart))
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Panel(
-                padding: const EdgeInsets.all(14),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Icon(Icons.call_split_rounded, color: Brand.orange),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                      child: Text('Some changes were made elsewhere while this file was also changed here. '
-                          'They did not replace your copy. Open one to compare it, restore it, or save it as a separate file.')),
-                ]),
-              ),
-            ),
-          if (widget.store.userName.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Panel(
-                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                child: Row(children: [
-                  const Expanded(child: Text('Add your name so new changes show who made them.')),
-                  TextButton(
-                      onPressed: () async {
-                        final n = await askText(context, 'Your name');
-                        if (n == null || n.trim().isEmpty) return;
-                        widget.store.userName = n.trim();
-                        await widget.store.saveIndex();
-                      },
-                      child: const Text('Add name')),
-                ]),
-              ),
-            ),
+  Widget _stat(IconData icon, String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: context.colors.surfaceContainer, borderRadius: BorderRadius.circular(999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 15, color: context.colors.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.colors.onSurface)),
         ]),
       );
 
-  Widget _row(List<FileVersion> all, int i) {
+  Widget _head(List<FileVersion> all) => ListenableBuilder(
+        listenable: widget.store,
+        builder: (context, _) {
+          final people = <String>{for (final v in all) if (v.by.isNotEmpty) v.by}.toList();
+          final named = all.where((v) => v.label.isNotEmpty).length;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Panel(
+              padding: const EdgeInsets.all(20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  KindIcon(widget.file.kind, size: 52),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(widget.file.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+                      const SizedBox(height: 4),
+                      Text('${widget.file.kind.label} \u00b7 last changed ${timeAgo(all.first.at)}', style: TextStyle(fontSize: 13.5, color: context.colors.onSurfaceVariant)),
+                    ]),
+                  ),
+                  if (people.isNotEmpty)
+                    Tooltip(
+                      message: people.join(', '),
+                      child: SizedBox(
+                        width: 32.0 + 20 * (people.take(4).length - 1),
+                        height: 32,
+                        child: Stack(children: [
+                          for (final (i, p) in people.take(4).indexed) Positioned(left: 20.0 * i, child: _Avatar(p, size: 32)),
+                        ]),
+                      ),
+                    ),
+                ]),
+                const SizedBox(height: 16),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  _stat(Icons.history_rounded, '${all.length} ${all.length == 1 ? 'version' : 'versions'}'),
+                  _stat(Icons.people_outline_rounded, '${people.length} ${people.length == 1 ? 'person' : 'people'}'),
+                  _stat(Icons.bookmark_border_rounded, '$named named'),
+                ]),
+              ]),
+            ),
+            if (widget.store.userName.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Panel(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                  child: Row(children: [
+                    Icon(Icons.badge_outlined, color: context.colors.primary),
+                    const SizedBox(width: 12),
+                    const Expanded(child: Text('Add your name so new changes show who made them.')),
+                    TextButton(
+                        onPressed: () async {
+                          final n = await askText(context, 'Your name');
+                          if (n == null || n.trim().isEmpty) return;
+                          widget.store.userName = n.trim();
+                          await widget.store.saveIndex();
+                        },
+                        child: const Text('Add name')),
+                  ]),
+                ),
+              ),
+            if (all.any((v) => v.apart))
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Brand.orange.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(Brand.radius),
+                    border: Border.all(color: Brand.orange.withValues(alpha: 0.3)),
+                  ),
+                  child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(Icons.call_split_rounded, color: Brand.orange),
+                    SizedBox(width: 12),
+                    Expanded(
+                        child: Text('Some changes were made elsewhere while this file was also changed here. '
+                            'They did not replace your copy. Open one to compare it, restore it, or save it as a separate file.',
+                            style: TextStyle(height: 1.45))),
+                  ]),
+                ),
+              ),
+            const SizedBox(height: 20),
+            Row(children: [
+              Expanded(child: Text('Timeline', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+              if (named > 0)
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
+                  segments: const [ButtonSegment(value: false, label: Text('All')), ButtonSegment(value: true, label: Text('Named'))],
+                  selected: {_namedOnly},
+                  onSelectionChanged: (v) => setState(() => _namedOnly = v.first),
+                ),
+            ]),
+          ]);
+        },
+      );
+
+  Widget _row(List<FileVersion> all, List<int> shown, int n) {
+    final i = shown[n];
     final v = all[i];
     final muted = context.colors.onSurfaceVariant;
-    final day = i == 0 || dateText(all[i - 1].at) != dateText(v.at);
+    final day = n == 0 || dateText(all[shown[n - 1]].at) != dateText(v.at);
+    final lastOfDay = n == shown.length - 1 || dateText(all[shown[n + 1]].at) != dateText(v.at);
+    final node = v.apart ? Brand.orange : i == 0 ? context.colors.primary : v.label.isNotEmpty ? context.colors.secondary : context.colors.outline;
+    final span = _span(v);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (day)
         Padding(
-            padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-            child: Text(dateText(v.at) == dateText(DateTime.now()) ? 'Today' : dateText(v.at), style: TextStyle(fontWeight: FontWeight.w600, color: muted))),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Panel(
-          padding: EdgeInsets.zero,
-          child: InkWell(
-            onTap: () => _open(i),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                CircleAvatar(
-                    radius: 18,
-                    backgroundColor: v.by.isEmpty ? muted : Brand.blue,
-                    child: v.by.isEmpty
-                        ? const Icon(Icons.person_rounded, color: Colors.white, size: 20)
-                        : Text(v.by.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      if (v.label.isNotEmpty) Padding(padding: const EdgeInsets.only(right: 4), child: Icon(Icons.bookmark_rounded, size: 16, color: context.colors.primary)),
-                      Flexible(child: Text(_title(v), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
-                      if (i == 0) _badge(context, 'Current'),
-                      if (v.apart) _badge(context, 'Not applied', warn: true),
-                    ]),
-                    const SizedBox(height: 2),
-                    Text('${_who(v, widget.store)}, ${dateTimeText(v.at)}', style: TextStyle(fontSize: 13, color: muted)),
-                    if (i + 1 < all.length)
-                      FutureBuilder<VersionDiff>(
-                        future: _versions.between(all[i + 1], v),
-                        builder: (_, s) => Text(s.hasError ? 'Changes could not be read' : s.data?.summary ?? '\u2026', style: TextStyle(fontSize: 13, color: muted)),
-                      ),
-                  ]),
+          padding: const EdgeInsets.fromLTRB(2, 14, 4, 10),
+          child: Row(children: [
+            Icon(Icons.calendar_today_rounded, size: 14, color: muted),
+            const SizedBox(width: 8),
+            Text(dateText(v.at) == dateText(DateTime.now()) ? 'Today' : dateText(v.at), style: TextStyle(fontWeight: FontWeight.w700, color: muted)),
+          ]),
+        ),
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // The line that joins versions, with a mark for each one.
+          SizedBox(
+            width: 36,
+            child: Stack(alignment: Alignment.topCenter, children: [
+              Positioned(top: 0, bottom: lastOfDay ? null : 0, height: lastOfDay ? 30 : null, child: Container(width: 2, color: context.colors.outlineVariant)),
+              Positioned(
+                top: 18,
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: i == 0 ? node : context.colors.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: node, width: 2),
+                  ),
+                  child: Icon(_kindIcon(v), size: 14, color: i == 0 ? context.colors.onPrimary : node),
                 ),
-                Icon(Icons.chevron_right_rounded, color: muted),
-              ]),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Panel(
+                padding: EdgeInsets.zero,
+                child: InkWell(
+                  onTap: () => _open(i),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                            Text(_title(v), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                            if (i == 0) _badge(context, 'Current'),
+                            if (v.apart) _badge(context, 'Not applied', color: Brand.orange),
+                            if (v.label.isNotEmpty) _badge(context, 'Named', color: context.colors.secondary, icon: Icons.bookmark_rounded),
+                          ]),
+                          const SizedBox(height: 8),
+                          Row(children: [
+                            _Avatar(v.by, size: 22),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text('${_who(v, widget.store)}, ${timeText(v.at)}${span.isEmpty ? '' : ' \u00b7 $span'}',
+                                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: muted)),
+                            ),
+                          ]),
+                          if (i + 1 < all.length)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: FutureBuilder<VersionDiff>(
+                                future: _versions.between(all[i + 1], v),
+                                builder: (_, s) {
+                                  final d = s.data;
+                                  if (s.hasError) return Text('Changes could not be read', style: TextStyle(fontSize: 13, color: muted));
+                                  if (d == null) return Text('\u2026', style: TextStyle(fontSize: 13, color: muted));
+                                  return Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                                    _DiffMarks(d),
+                                    Text(d.summary, style: TextStyle(fontSize: 13, color: muted)),
+                                  ]);
+                                },
+                              ),
+                            ),
+                        ]),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
+                        _idChip(context, v),
+                        const SizedBox(height: 10),
+                        Icon(Icons.chevron_right_rounded, color: muted),
+                      ]),
+                    ]),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+        ]),
       ),
     ]);
   }
@@ -240,6 +443,7 @@ class _VersionPageState extends State<_VersionPage> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        icon: Icon(v.apart ? Icons.call_merge_rounded : Icons.restore_rounded, color: c.colors.primary),
         title: Text(v.apart ? 'Use these changes?' : 'Restore this version?'),
         content: Text(v.apart
             ? '${file.name} becomes the copy ${_who(v, store)} saved on ${dateTimeText(v.at)}. The current version stays in the history.'
@@ -296,46 +500,108 @@ class _VersionPageState extends State<_VersionPage> {
 
   String _short(int i) => i == 0 ? 'the current version' : i == widget.index + 1 ? 'the version before' : dateTimeText(all[i].at);
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _info(String label, Widget value) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text(label.toUpperCase(), style: TextStyle(fontSize: 10.5, letterSpacing: 0.9, fontWeight: FontWeight.w700, color: context.colors.onSurfaceVariant)),
+        const SizedBox(height: 4),
+        value,
+      ]);
+
+  Widget _header(bool wide) {
     final muted = context.colors.onSurfaceVariant;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_title(v), maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(tooltip: 'Name this version', icon: const Icon(Icons.bookmark_add_outlined), onPressed: _rename),
-          if (!_isNow) IconButton(tooltip: 'Save as a copy', icon: const Icon(Icons.file_copy_outlined), onPressed: _copy),
-          if (!_isNow) Padding(padding: const EdgeInsets.only(left: 4, right: 12), child: FilledButton(onPressed: _restore, child: const Text('Restore'))),
-        ],
-      ),
-      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${_who(v, store)}, ${dateTimeText(v.at)}${timeText(v.from) == timeText(v.at) ? '' : ' (started ${timeText(v.from)})'}', style: TextStyle(color: muted)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              ChoiceChip(label: const Text('Changes'), selected: !_preview, onSelected: (_) => setState(() => _preview = false)),
-              ChoiceChip(label: const Text('Full version'), selected: _preview, onSelected: (_) => setState(() => _preview = true)),
-              if (!_preview && _other != null)
-                TextButton.icon(onPressed: _chooseOther, icon: const Icon(Icons.compare_arrows_rounded), label: Text('Compared with ${_short(_other!)}')),
-            ]),
+    final span = _span(v);
+    final restore = FilledButton.icon(onPressed: _restore, icon: const Icon(Icons.restore_rounded, size: 18), label: const Text('Restore'));
+    // On phones the main action comes first, where the thumb reaches it.
+    final actions = Wrap(spacing: 8, runSpacing: 8, alignment: wide ? WrapAlignment.end : WrapAlignment.start, children: [
+      if (!_isNow && !wide) restore,
+      OutlinedButton.icon(onPressed: _rename, icon: const Icon(Icons.bookmark_add_outlined, size: 18), label: Text(v.label.isEmpty ? 'Name it' : 'Rename')),
+      if (!_isNow) OutlinedButton.icon(onPressed: _copy, icon: const Icon(Icons.file_copy_outlined, size: 18), label: const Text('Save as a copy')),
+      if (!_isNow && wide) restore,
+    ]);
+    final title = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _Avatar(v.by, size: 44),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(_title(v), style: Theme.of(context).textTheme.titleLarge),
+            if (_isNow) _badge(context, 'Current'),
+            if (v.apart) _badge(context, 'Not applied', color: Brand.orange),
+            if (v.label.isNotEmpty) _badge(context, 'Named', color: context.colors.secondary, icon: Icons.bookmark_rounded),
           ]),
-        ),
-        Expanded(child: _preview ? _full() : _changes()),
+          const SizedBox(height: 4),
+          Text('${_who(v, store)}, ${dateTimeText(v.at)}${timeText(v.from) == timeText(v.at) ? '' : ' (started ${timeText(v.from)})'}',
+              style: TextStyle(color: muted)),
+        ]),
+      ),
+      if (wide) ...[const SizedBox(width: 16), actions],
+    ]);
+    return Panel(
+      padding: const EdgeInsets.all(20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        title,
+        if (!wide) ...[const SizedBox(height: 14), Align(alignment: Alignment.centerLeft, child: actions)],
+        const SizedBox(height: 16),
+        const Divider(),
+        const SizedBox(height: 14),
+        Wrap(spacing: 36, runSpacing: 14, children: [
+          _info('Version', _idChip(context, v)),
+          _info('Saved', Text(timeAgo(v.at), style: const TextStyle(fontWeight: FontWeight.w600))),
+          if (span.isNotEmpty) _info('Editing', Text(span, style: const TextStyle(fontWeight: FontWeight.w600))),
+          _info('File name', Text(v.title, style: const TextStyle(fontWeight: FontWeight.w600))),
+          _info('Position', Text('${all.length - widget.index} of ${all.length}', style: const TextStyle(fontWeight: FontWeight.w600))),
+        ]),
       ]),
     );
   }
 
-  Widget _changes() {
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Version details')),
+        body: LayoutBuilder(builder: (context, box) {
+          final wide = box.maxWidth >= 760;
+          final pad = wide ? 24.0 : 16.0;
+          final tabs = Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, icon: Icon(Icons.difference_outlined, size: 18), label: Text('Changes')),
+                ButtonSegment(value: true, icon: Icon(Icons.visibility_outlined, size: 18), label: Text('Full version')),
+              ],
+              selected: {_preview},
+              onSelectionChanged: (s) => setState(() => _preview = s.first),
+            ),
+            if (!_preview && _other != null)
+              TextButton.icon(onPressed: _chooseOther, icon: const Icon(Icons.compare_arrows_rounded), label: Text('Compared with ${_short(_other!)}')),
+          ]);
+          // The changes scroll with the header above them. A whole version
+          // needs the room of the screen, so only the tabs stay above it.
+          if (!_preview) {
+            return Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 980),
+                child: _changes(pad, [_header(wide), const SizedBox(height: 16), tabs, const SizedBox(height: 14)]),
+              ),
+            );
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(padding: EdgeInsets.fromLTRB(pad, 14, pad, 12), child: tabs),
+            Expanded(child: _full()),
+          ]);
+        }),
+      );
+
+  Widget _changes(double pad, List<Widget> top) {
+    Widget list(List<Widget> rest) => ListView(padding: EdgeInsets.fromLTRB(pad, 16, pad, 40), children: [...top, ...rest]);
+    Widget empty(Widget state) => list([SizedBox(height: 340, child: state)]);
     final other = _other;
     if (other == null) {
-      return EmptyState(
+      return empty(EmptyState(
           icon: Icons.history_rounded,
           title: v.kind == 'start' ? 'History starts here' : 'This is the first version',
           message: 'There is nothing earlier to compare it with.',
           action: all.length > 1 ? 'Compare with the current version' : null,
-          onAction: () => setState(() => _other = 0));
+          onAction: () => setState(() => _other = 0)));
     }
     // Reads from the older version to the newer one, and for changes that
     // were not applied, from the current file to what using them would give.
@@ -345,26 +611,48 @@ class _VersionPageState extends State<_VersionPage> {
       key: ValueKey('${old.id} ${now.id}'),
       future: widget.versions.between(old, now),
       builder: (context, s) {
-        if (s.hasError) return const EmptyState(icon: Icons.error_outline_rounded, title: 'Changes could not be read', message: 'The saved copy of this version may be damaged.');
+        if (s.hasError) {
+          return empty(const EmptyState(icon: Icons.error_outline_rounded, title: 'Changes could not be read', message: 'The saved copy of this version may be damaged.'));
+        }
         final d = s.data;
-        if (d == null) return const Center(child: CircularProgressIndicator());
-        if (d.changes.isEmpty) return const EmptyState(icon: Icons.check_rounded, title: 'No visible changes', message: 'Both versions show the same.');
-        return Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
-              itemCount: d.changes.length + 1,
-              itemBuilder: (_, i) => i == 0
-                  ? Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text('From ${dateTimeText(old.at)} to ${dateTimeText(now.at)}: ${d.summary}', style: TextStyle(color: context.colors.onSurfaceVariant)))
-                  : _ChangeCard(d.changes[i - 1]),
-            ),
-          ),
-        );
+        if (d == null) return empty(const Center(child: CircularProgressIndicator()));
+        if (d.changes.isEmpty) return empty(const EmptyState(icon: Icons.check_rounded, title: 'No visible changes', message: 'Both versions show the same.'));
+        return list([_overview(d, old, now), for (final c in d.changes) _ChangeCard(c)]);
       },
+    );
+  }
+
+  /// How many things changed of each kind, and between which versions.
+  Widget _overview(VersionDiff d, FileVersion old, FileVersion now) {
+    Widget tile(ChangeKind k) {
+      final (color, word, icon) = _changeLook(k);
+      final n = d.changes.where((c) => c.kind == k).length;
+      return Container(
+        constraints: const BoxConstraints(minWidth: 128),
+        padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+        decoration: BoxDecoration(
+          color: n == 0 ? context.colors.surface : color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(Brand.smallRadius),
+          border: Border.all(color: n == 0 ? context.colors.outlineVariant : color.withValues(alpha: 0.3)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 18, color: n == 0 ? context.colors.outline : color),
+          const SizedBox(width: 10),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('$n', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: n == 0 ? context.colors.onSurfaceVariant : color)),
+            Text(word.toLowerCase(), style: TextStyle(fontSize: 12, color: context.colors.onSurfaceVariant)),
+          ]),
+        ]),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 10, runSpacing: 10, children: [for (final k in ChangeKind.values) tile(k)]),
+        const SizedBox(height: 12),
+        Text('From ${dateTimeText(old.at)} to ${dateTimeText(now.at)}: ${d.summary}', style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant)),
+      ]),
     );
   }
 
@@ -385,12 +673,7 @@ class _ChangeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final (color, word) = switch (change.kind) {
-      ChangeKind.added => (_green, 'Added'),
-      ChangeKind.removed => (_red, 'Removed'),
-      ChangeKind.changed => (Brand.blue, 'Changed'),
-      ChangeKind.moved => (Brand.orange, 'Moved'),
-    };
+    final (color, word, icon) = _changeLook(change.kind);
     // Between two edits only the nearest text is needed.
     String near(int i) {
       final t = change.text[i].text;
@@ -401,44 +684,65 @@ class _ChangeCard extends StatelessWidget {
 
     final touched = change.text.any((p) => p.kind != PartKind.same);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Panel(
         padding: EdgeInsets.zero,
-        child: Container(
-          decoration: BoxDecoration(border: Border(left: BorderSide(color: color, width: 4))),
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: Text(change.place, style: const TextStyle(fontWeight: FontWeight.w600))),
-              Text(word, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
-            ]),
-            if (change.text.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text.rich(
-                  TextSpan(children: [
-                    for (var i = 0; i < change.text.length; i++)
-                      switch (change.text[i].kind) {
-                        PartKind.same => TextSpan(text: near(i)),
-                        PartKind.added => TextSpan(
-                            text: change.text[i].text,
-                            semanticsLabel: 'added: ${change.text[i].text}',
-                            style: TextStyle(backgroundColor: _green.withValues(alpha: dark ? 0.35 : 0.2))),
-                        // Struck through as well, so it does not depend on colour.
-                        PartKind.removed => TextSpan(
-                            text: change.text[i].text,
-                            semanticsLabel: 'removed: ${change.text[i].text}',
-                            style: TextStyle(backgroundColor: _red.withValues(alpha: dark ? 0.35 : 0.16), decoration: TextDecoration.lineThrough)),
-                      },
-                  ]),
-                  maxLines: touched ? 30 : 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(height: 1.45, color: touched ? null : context.colors.onSurfaceVariant),
-                ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: dark ? 0.14 : 0.06),
+              border: Border(bottom: BorderSide(color: context.colors.outlineVariant)),
+            ),
+            child: Row(children: [
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(7)),
+                child: Icon(icon, size: 16, color: Colors.white),
               ),
-            for (final d in change.details) Padding(padding: const EdgeInsets.only(top: 4), child: Text(d, style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant))),
-          ]),
-        ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(change.place, style: const TextStyle(fontWeight: FontWeight.w700))),
+              _badge(context, word, color: color),
+            ]),
+          ),
+          if (change.text.isNotEmpty || change.details.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (change.text.isNotEmpty)
+                  Text.rich(
+                    TextSpan(children: [
+                      for (var i = 0; i < change.text.length; i++)
+                        switch (change.text[i].kind) {
+                          PartKind.same => TextSpan(text: near(i)),
+                          PartKind.added => TextSpan(
+                              text: change.text[i].text,
+                              semanticsLabel: 'added: ${change.text[i].text}',
+                              style: TextStyle(backgroundColor: _green.withValues(alpha: dark ? 0.35 : 0.2))),
+                          // Struck through as well, so it does not depend on colour.
+                          PartKind.removed => TextSpan(
+                              text: change.text[i].text,
+                              semanticsLabel: 'removed: ${change.text[i].text}',
+                              style: TextStyle(backgroundColor: _red.withValues(alpha: dark ? 0.35 : 0.16), decoration: TextDecoration.lineThrough)),
+                        },
+                    ]),
+                    maxLines: touched ? 30 : 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14.5, height: 1.55, color: touched ? null : context.colors.onSurfaceVariant),
+                  ),
+                for (final d in change.details)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(children: [
+                      Icon(Icons.tune_rounded, size: 14, color: context.colors.onSurfaceVariant),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(d, style: TextStyle(fontSize: 13, color: context.colors.onSurfaceVariant))),
+                    ]),
+                  ),
+              ]),
+            ),
+        ]),
       ),
     );
   }

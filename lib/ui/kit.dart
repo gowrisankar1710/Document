@@ -14,8 +14,12 @@ export 'package:material_ui/material_ui.dart';
 class Brand {
   static const navy = Color(0xFF0F172A);
   static const blue = Color(0xFF3B6CF6);
-  static const indigo = Color(0xFF4F46E5);
-  static const violet = Color(0xFF7C3AED);
+  /// Colours of the VPRC logo: its aqua, and deeper tones of it that white
+  /// text can be read on.
+  static const aqua = Color(0xFF3CC3E0);
+  static const teal = Color(0xFF087F9E);
+  static const deep = Color(0xFF065F78);
+  static const ink = Color(0xFF155E75);
   static const green = Color(0xFF10B981);
   static const orange = Color(0xFFF97316);
   static const danger = Color(0xFFDC2626);
@@ -24,7 +28,10 @@ class Brand {
   static const font = 'Inter';
 
   /// Logo, hero and main buttons.
-  static const accent = [Color(0xFF4F46E5), Color(0xFF7C3AED)];
+  static const accent = [Color(0xFF087F9E), Color(0xFF22B5D6)];
+
+  /// Large coloured areas with white text on them.
+  static const hero = [Color(0xFF065F78), Color(0xFF0887A8), Color(0xFF2BB8D8)];
 
   static Color of(FileKind k) => switch (k) {
         FileKind.document => blue,
@@ -47,22 +54,22 @@ class Brand {
 
   static ThemeData theme(Brightness b) {
     final dark = b == Brightness.dark;
-    final scheme = ColorScheme.fromSeed(seedColor: indigo, brightness: b).copyWith(
-      primary: dark ? const Color(0xFFA5B4FC) : indigo,
-      onPrimary: dark ? const Color(0xFF1E1B4B) : Colors.white,
-      primaryContainer: dark ? const Color(0xFF312E81) : const Color(0xFFE0E7FF),
-      onPrimaryContainer: dark ? const Color(0xFFE0E7FF) : const Color(0xFF312E81),
-      secondary: dark ? const Color(0xFFC4B5FD) : violet,
-      surface: dark ? const Color(0xFF131A2E) : Colors.white,
-      onSurface: dark ? const Color(0xFFE6E9F5) : navy,
-      onSurfaceVariant: dark ? const Color(0xFF9AA4BF) : const Color(0xFF5B6478),
-      surfaceContainerLowest: dark ? const Color(0xFF0E1426) : const Color(0xFFFBFCFE),
-      surfaceContainerLow: dark ? const Color(0xFF161E34) : const Color(0xFFF6F7FB),
-      surfaceContainer: dark ? const Color(0xFF1A2239) : const Color(0xFFF1F3F9),
-      surfaceContainerHigh: dark ? const Color(0xFF1F2842) : const Color(0xFFECEFF7),
-      surfaceContainerHighest: dark ? const Color(0xFF27304D) : const Color(0xFFEEF0FF),
-      outline: dark ? const Color(0xFF475069) : const Color(0xFFCBD2E1),
-      outlineVariant: dark ? const Color(0xFF263049) : const Color(0xFFE4E7F0),
+    final scheme = ColorScheme.fromSeed(seedColor: teal, brightness: b).copyWith(
+      primary: dark ? const Color(0xFF5FD4EC) : teal,
+      onPrimary: dark ? const Color(0xFF04303C) : Colors.white,
+      primaryContainer: dark ? const Color(0xFF0B4A5C) : const Color(0xFFDDF4FA),
+      onPrimaryContainer: dark ? const Color(0xFFCFF3FB) : deep,
+      secondary: dark ? aqua : ink,
+      surface: dark ? const Color(0xFF10212A) : Colors.white,
+      onSurface: dark ? const Color(0xFFE4F1F5) : navy,
+      onSurfaceVariant: dark ? const Color(0xFF93AAB3) : const Color(0xFF55707A),
+      surfaceContainerLowest: dark ? const Color(0xFF0B1A21) : const Color(0xFFFCFEFE),
+      surfaceContainerLow: dark ? const Color(0xFF132630) : const Color(0xFFF6FBFC),
+      surfaceContainer: dark ? const Color(0xFF172C37) : const Color(0xFFF0F7F9),
+      surfaceContainerHigh: dark ? const Color(0xFF1B323E) : const Color(0xFFE9F3F6),
+      surfaceContainerHighest: dark ? const Color(0xFF213B48) : const Color(0xFFE3F5FA),
+      outline: dark ? const Color(0xFF3F5A66) : const Color(0xFFC3D5DC),
+      outlineVariant: dark ? const Color(0xFF203743) : const Color(0xFFE1ECF0),
       error: dark ? const Color(0xFFFCA5A5) : danger,
     );
     final base = ThemeData(useMaterial3: true, brightness: b, fontFamily: font);
@@ -89,7 +96,7 @@ class Brand {
       colorScheme: scheme,
       textTheme: text,
       primaryTextTheme: text,
-      scaffoldBackgroundColor: dark ? const Color(0xFF0B1020) : const Color(0xFFF6F7FB),
+      scaffoldBackgroundColor: dark ? const Color(0xFF0A171E) : const Color(0xFFF7FBFC),
       dividerColor: scheme.outlineVariant,
       dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1, space: 1),
       splashFactory: InkSparkle.splashFactory,
@@ -137,7 +144,7 @@ class Brand {
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: dark ? const Color(0xFF182038) : const Color(0xFFF7F8FC),
+        fillColor: dark ? const Color(0xFF142731) : const Color(0xFFF5FAFB),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         hintStyle: TextStyle(fontFamily: font, color: scheme.onSurfaceVariant.withValues(alpha: 0.8)),
         labelStyle: TextStyle(fontFamily: font, color: scheme.onSurfaceVariant),
@@ -197,15 +204,15 @@ class Brand {
             (s) => IconThemeData(color: s.contains(WidgetState.selected) ? scheme.primary : scheme.onSurfaceVariant)),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(color: dark ? const Color(0xFFE6E9F5) : navy, borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: dark ? const Color(0xFFE4F1F5) : navy, borderRadius: BorderRadius.circular(8)),
         textStyle: TextStyle(fontFamily: font, fontSize: 12, color: dark ? navy : Colors.white),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: dark ? const Color(0xFFE6E9F5) : navy,
+        backgroundColor: dark ? const Color(0xFFE4F1F5) : navy,
         contentTextStyle: TextStyle(fontFamily: font, fontSize: 14, color: dark ? navy : Colors.white),
-        actionTextColor: dark ? indigo : const Color(0xFFA5B4FC),
+        actionTextColor: dark ? teal : aqua,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(smallRadius)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
@@ -239,13 +246,13 @@ class AppBackground extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: dark ? [const Color(0xFF0F1530), bg, const Color(0xFF0B1424)] : [const Color(0xFFEEF0FF), bg, const Color(0xFFF2F7FF)],
+          colors: dark ? [const Color(0xFF0C2530), bg, const Color(0xFF0A1A20)] : [const Color(0xFFE8F7FB), bg, Colors.white],
           stops: const [0, 0.45, 1],
         ),
       ),
       child: Stack(children: [
-        Positioned(top: -180, right: -120, child: glow(Brand.violet.withValues(alpha: dark ? 0.20 : 0.12), 520)),
-        Positioned(top: 120, left: -200, child: glow(Brand.indigo.withValues(alpha: dark ? 0.16 : 0.09), 480)),
+        Positioned(top: -180, right: -120, child: glow(Brand.aqua.withValues(alpha: dark ? 0.16 : 0.16), 520)),
+        Positioned(top: 120, left: -200, child: glow(Brand.teal.withValues(alpha: dark ? 0.14 : 0.06), 480)),
         Positioned.fill(child: child),
       ]),
     );
@@ -302,7 +309,7 @@ class AppLogo extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: Brand.accent),
           borderRadius: BorderRadius.circular(size * 0.28),
-          boxShadow: [BoxShadow(color: Brand.indigo.withValues(alpha: 0.28), blurRadius: size * 0.4, offset: Offset(0, size * 0.12))],
+          boxShadow: [BoxShadow(color: Brand.teal.withValues(alpha: 0.28), blurRadius: size * 0.4, offset: Offset(0, size * 0.12))],
         ),
         child: Icon(Icons.description_rounded, color: Colors.white, size: size * 0.58),
       );
@@ -683,4 +690,126 @@ Future<T?> chooseFrom<T>(BuildContext context, String title, List<MenuEntry<T>?>
 void hideKeyboard() {
   FocusManager.instance.primaryFocus?.unfocus();
   SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+}
+
+// ------------------------------------------------------------------ motion
+
+/// How long a movement takes, or no time when the person asked for less motion.
+Duration motion(BuildContext context, int ms) => MediaQuery.maybeDisableAnimationsOf(context) ?? false ? Duration.zero : Duration(milliseconds: ms);
+
+/// Fades and slides its child up into place the first time it is shown.
+/// [order] staggers several of them, one after another.
+class Reveal extends StatelessWidget {
+  const Reveal({super.key, required this.child, this.order = 0, this.distance = 18});
+  final Widget child;
+  final int order;
+  final double distance;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = motion(context, 380 + order * 70);
+    if (total == Duration.zero) return child;
+    final start = (order * 70) / total.inMilliseconds;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: total,
+      curve: Interval(start.clamp(0, 0.9), 1, curve: Curves.easeOutCubic),
+      child: child,
+      builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * distance), child: child)),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- artwork
+
+/// A light drawing of a file of [kind]: a page of text, a sheet with a chart,
+/// or a stack of slides. Used behind cards; it carries no information.
+class KindArt extends StatelessWidget {
+  const KindArt(this.kind, {super.key, this.color});
+  final FileKind kind;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: CustomPaint(
+          painter: _KindArtPainter(kind, color ?? Brand.of(kind), Theme.of(context).brightness == Brightness.dark),
+        ),
+      );
+}
+
+class _KindArtPainter extends CustomPainter {
+  _KindArtPainter(this.kind, this.color, this.dark);
+  final FileKind kind;
+  final Color color;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    Paint fill(double a) => Paint()..color = color.withValues(alpha: a);
+    final line = Paint()
+      ..color = color.withValues(alpha: 0.32)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final paper = Paint()..color = (dark ? Colors.white : Colors.white).withValues(alpha: dark ? 0.06 : 0.75);
+    RRect card(Rect r, [double radius = 8]) => RRect.fromRectAndRadius(r, Radius.circular(radius));
+    void sheet(Rect r) {
+      canvas
+        ..drawRRect(card(r), paper)
+        ..drawRRect(card(r), line);
+    }
+
+    void bar(double x, double y, double width, double height, double a) => canvas.drawRRect(card(Rect.fromLTWH(x, y, width, height), height / 2), fill(a));
+
+    switch (kind) {
+      case FileKind.document:
+        // A page behind and one in front, with a heading and lines of text.
+        sheet(Rect.fromLTWH(w * 0.22, h * 0.02, w * 0.62, h * 0.9));
+        final page = Rect.fromLTWH(w * 0.08, h * 0.1, w * 0.62, h * 0.9);
+        sheet(page);
+        bar(page.left + 12, page.top + 14, page.width * 0.55, 7, 0.5);
+        for (var i = 0; i < 6; i++) {
+          bar(page.left + 12, page.top + 32 + i * 11, page.width * (i % 3 == 2 ? 0.45 : 0.72), 4, 0.22);
+        }
+      case FileKind.spreadsheet:
+        final grid = Rect.fromLTWH(w * 0.04, h * 0.08, w * 0.78, h * 0.86);
+        sheet(grid);
+        final thin = Paint()
+          ..color = color.withValues(alpha: 0.18)
+          ..strokeWidth = 1;
+        for (var i = 1; i < 4; i++) {
+          final x = grid.left + grid.width * i / 4;
+          canvas.drawLine(Offset(x, grid.top), Offset(x, grid.bottom), thin);
+        }
+        for (var i = 1; i < 6; i++) {
+          final y = grid.top + grid.height * i / 6;
+          canvas.drawLine(Offset(grid.left, y), Offset(grid.right, y), thin);
+        }
+        canvas.drawRect(Rect.fromLTWH(grid.left, grid.top, grid.width, grid.height / 6), fill(0.16));
+        // A rising bar chart in front.
+        const heights = [0.3, 0.48, 0.4, 0.66, 0.82];
+        for (final (i, f) in heights.indexed) {
+          final bw = w * 0.07, x = w * 0.42 + i * (bw + 5), bh = h * 0.62 * f;
+          canvas.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x, h * 0.92 - bh, bw, bh), topLeft: const Radius.circular(3), topRight: const Radius.circular(3)),
+              fill(0.25 + i * 0.1));
+        }
+      case FileKind.presentation:
+        // Two slides behind, the front one with a title, a chart and points.
+        sheet(Rect.fromLTWH(w * 0.3, h * 0.04, w * 0.62, h * 0.48));
+        sheet(Rect.fromLTWH(w * 0.18, h * 0.2, w * 0.62, h * 0.48));
+        final slide = Rect.fromLTWH(w * 0.04, h * 0.38, w * 0.66, h * 0.56);
+        sheet(slide);
+        bar(slide.left + 10, slide.top + 10, slide.width * 0.5, 6, 0.5);
+        final c = Offset(slide.left + slide.width * 0.28, slide.top + slide.height * 0.62);
+        final r = slide.height * 0.26;
+        canvas
+          ..drawCircle(c, r, fill(0.18))
+          ..drawArc(Rect.fromCircle(center: c, radius: r), -1.57, 2.2, true, fill(0.45));
+        for (var i = 0; i < 3; i++) {
+          bar(slide.left + slide.width * 0.55, slide.top + slide.height * 0.42 + i * 9, slide.width * 0.33, 4, 0.25);
+        }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_KindArtPainter old) => old.kind != kind || old.color != color || old.dark != dark;
 }

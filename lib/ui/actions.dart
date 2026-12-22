@@ -54,7 +54,7 @@ Future<Uint8List> exportFile(WorkspaceStore store, FileMeta file, String format)
       case FileKind.document:
         final doc = DocContent.fromJson(json);
         return switch (format) {
-          'docx' => DocxExporter(doc, asset).build(),
+          'docx' => await store.withHistory(file, DocxExporter(doc, asset).build()),
           'md' => utf8.encode(blocksToMarkdown(doc)),
           'txt' => utf8.encode(docToPlainText(doc)),
           _ => await documentPdf(doc, images),
@@ -62,14 +62,14 @@ Future<Uint8List> exportFile(WorkspaceStore store, FileMeta file, String format)
       case FileKind.spreadsheet:
         final sheet = SheetContent.fromJson(json);
         return switch (format) {
-          'xlsx' => exportXlsx(sheet),
+          'xlsx' => await store.withHistory(file, exportXlsx(sheet)),
           // The byte order mark makes Excel read the file as UTF-8.
           'csv' => utf8.encode('\uFEFF${sheetToCsv(sheet, sheet.tab)}'),
           _ => await sheetPdf(sheet, file.name),
         };
       case FileKind.presentation:
         final deck = DeckContent.fromJson(json);
-        return format == 'pptx' ? exportPptx(deck, asset, await deckChartPictures(deck)) : await deckPdf(deck, images);
+        return format == 'pptx' ? await store.withHistory(file, exportPptx(deck, asset, await deckChartPictures(deck))) : await deckPdf(deck, images);
     }
   } finally {
     images.dispose();
@@ -149,14 +149,26 @@ Future<void> shareFlow(BuildContext context, FileMeta file, {Future<void> Functi
     await _shareBytes(context, file.name, format, bytes);
     await store.recordShare(file, format.toUpperCase());
   } else {
-    final saved = await FilePicker.saveFile(fileName: '${_safeName(file.name)}.$format', bytes: bytes, mimeType: _mime[format]!);
+    // Only the chosen format's extension is allowed, so a PDF cannot end up
+    // named .docx and fail to open later.
+    final saved = await FilePicker.saveFile(
+        fileName: '${_safeName(file.name)}.$format',
+        bytes: bytes,
+        mimeType: _mime[format]!,
+        darwinOptions: DarwinOptions(saveExtensions: [format]),
+        windowsOptions: WindowsOptions(saveExtensions: [format]),
+        linuxOptions: LinuxOptions(saveExtensions: [format]));
     if (saved != null && context.mounted) context.toast('Saved ${file.name}.$format');
   }
 }
 
-Future<FileMeta?> importBytes(BuildContext context, String name, Uint8List bytes) {
+Future<FileMeta?> importBytes(BuildContext context, String name, Uint8List bytes) async {
   final store = StoreScope.read(context);
-  return _busy(context, 'Opening $name', () => store.importFile(name, bytes));
+  final f = await _busy(context, 'Opening $name', () => store.importFile(name, bytes));
+  // A file shared from this app joins the copy here with its history.
+  final note = store.lastImport;
+  if (f != null && note != null && context.mounted) context.toast(note);
+  return f;
 }
 
 const importLabels = {

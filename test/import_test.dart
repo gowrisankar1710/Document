@@ -127,6 +127,28 @@ void main() {
     await finish(t);
   }, variant: _desktop);
 
+  test('a file is read by what it holds, not by its name', () {
+    String? problem(String name, List<int> bytes) {
+      try {
+        WorkspaceStore.readImport(name, Uint8List.fromList(bytes));
+        return null;
+      } on FormatException catch (e) {
+        return e.message;
+      }
+    }
+
+    // A PDF that was saved with a Word name.
+    expect(problem('Savedoc.docx', utf8.encode('%PDF-1.4\n%\u00e2\u00e3')), startsWith('This is a PDF file named .docx.'));
+    expect(problem('Old.xlsx', [0xD0, 0xCF, 0x11, 0xE0, 0, 0]), contains('older Office file'));
+    expect(problem('Half.pptx', [0x00, 0x01, 0x02]), contains('is named .pptx but is not a PowerPoint file'));
+    // An Office file with the wrong name still opens as what it is.
+    final word = DocxExporter(DocContent(blocks: [DocBlock.text('Hi')]), _picture).build();
+    final r = WorkspaceStore.readImport('Renamed.xlsx', word);
+    expect(r.kind, FileKind.document);
+    expect(DocContent.fromJson(r.content).plainText, 'Hi');
+    expect(WorkspaceStore.readImport('Deck.docx', exportPptx(DeckContent(), _picture, {})).kind, FileKind.presentation);
+  });
+
   testWidgets('home imports each format as a new file', (t) async {
     await open(t, FileKind.document, (s, f) => const Shell());
     for (final (label, name, bytes, page) in [

@@ -346,7 +346,7 @@ class _Intro extends StatelessWidget {
     final muted = TextStyle(fontSize: 14.5, height: 1.5, color: Colors.white.withValues(alpha: 0.78));
     return DecoratedBox(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E1B4B), Color(0xFF3730A3), Color(0xFF6D28D9)]),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF053F50), Color(0xFF07708C), Color(0xFF22A9CA)]),
       ),
       child: SafeArea(
         right: false,
