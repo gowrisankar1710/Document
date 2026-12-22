@@ -1,4 +1,4 @@
-# Tests the app, then builds it for Android, macOS and Windows.
+# Tests the app, then builds it for Windows.
 # The builds can be downloaded from the run's page under "Artifacts".
 name: Build
 
@@ -23,50 +23,6 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test --reporter github
-
-  android:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      # Without android/key.properties the release build is signed with the
-      # debug key: it installs on a phone, but Play does not accept it.
-      - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: document-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-
-  macos:
-    needs: test
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: flutter build macos --release
-      - name: Zip the app
-        run: |
-          cd build/macos/Build/Products/Release
-          ditto -c -k --keepParent document.app "$GITHUB_WORKSPACE/document-macos.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: document-macos
-          path: document-macos.zip
 
   windows:
     needs: test
