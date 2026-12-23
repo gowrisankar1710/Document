@@ -163,18 +163,18 @@ class _Greeting extends StatelessWidget {
             style: TextStyle(fontSize: 13, height: 1.4, color: Colors.white.withValues(alpha: 0.85))),
       ]);
       final buttons = Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.icon(
+        Pressable(child: FilledButton.icon(
           onPressed: () => newMenu(context),
           style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.deep),
           icon: const Icon(Icons.add_rounded, size: 18),
           label: const Text('Create new'),
-        ),
-        OutlinedButton.icon(
+        )),
+        Pressable(child: OutlinedButton.icon(
           onPressed: () => importMenu(context),
           style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: 0.5))),
           icon: const Icon(Icons.file_download_outlined, size: 18),
           label: const Text('Import a file'),
-        ),
+        )),
       ]);
       return Container(
         clipBehavior: Clip.antiAlias,
@@ -185,8 +185,8 @@ class _Greeting extends StatelessWidget {
         ),
         child: Stack(children: [
           // Soft rings for depth; they hold no information.
-          Positioned(right: -60, top: -80, child: _Ring(220)),
-          Positioned(right: 80, bottom: -110, child: _Ring(180)),
+          Positioned(right: -60, top: -80, child: Floating(distance: 6, breathe: 0.05, period: const Duration(seconds: 5), child: _Ring(220))),
+          Positioned(right: 80, bottom: -110, child: Floating(distance: 8, breathe: 0.06, period: const Duration(seconds: 7), child: _Ring(180))),
           Padding(
             padding: wide ? const EdgeInsets.symmetric(horizontal: 22, vertical: 16) : const EdgeInsets.all(16),
             child: wide
@@ -310,7 +310,7 @@ class _CreateCardState extends State<_CreateCard> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: AnimatedSlide(
+      child: Pressable(child: AnimatedSlide(
         offset: Offset(0, _hover ? -0.025 : 0),
         duration: speed,
         curve: Curves.easeOut,
@@ -355,7 +355,7 @@ class _CreateCardState extends State<_CreateCard> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -468,7 +468,9 @@ class TemplateCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Pressable(
+        lift: 4,
+        child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => _use(context),
         child: Column(children: [
@@ -483,6 +485,7 @@ class TemplateCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(template.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
         ]),
+      ),
       );
 }
 
@@ -606,7 +609,9 @@ class _TemplatesPageState extends State<TemplatesPage> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 110),
         sliver: SliverGrid(
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, mainAxisSpacing: 18, crossAxisSpacing: 16, childAspectRatio: 0.78),
-          delegate: SliverChildBuilderDelegate((_, i) => TemplateCard(list[i], key: ValueKey(list[i].name)), childCount: list.length),
+          delegate: SliverChildBuilderDelegate(
+              (_, i) => Reveal(key: ValueKey('$_category ${list[i].name}'), order: i.clamp(0, 10), child: TemplateCard(list[i])),
+              childCount: list.length),
         ),
       ),
     ]);
@@ -652,17 +657,22 @@ class _ActivityPageState extends State<ActivityPage> {
   Widget build(BuildContext context) {
     final store = context.store;
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Activity')),
-      body: store.activity.isEmpty
-          ? const EmptyState(icon: Icons.notifications_none_rounded, title: 'Nothing yet', message: 'What you create, share and restore will be listed here.')
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              Panel(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(children: [
-                  for (final a in store.activity) ActivityRow(a),
-                ]),
-              ),
-            ]),
+      body: AppBackground(
+        child: store.activity.isEmpty
+            ? const EmptyState(icon: Icons.notifications_none_rounded, title: 'Nothing yet', message: 'What you create, share and restore will be listed here.')
+            : ListView(padding: const EdgeInsets.all(16), children: [
+                Reveal(
+                  child: Panel(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(children: [
+                      for (final (i, a) in store.activity.indexed) Reveal(order: i.clamp(0, 10), distance: 10, child: ActivityRow(a)),
+                    ]),
+                  ),
+                ),
+              ]),
+      ),
     );
   }
 }
@@ -675,9 +685,14 @@ class SettingsPage extends StatelessWidget {
     final store = context.store;
     final accounts = AccountScope.maybeOf(context);
     Widget head(String s) => Padding(padding: const EdgeInsets.fromLTRB(4, 20, 4, 8), child: Text(s, style: TextStyle(fontWeight: FontWeight.w600, color: context.colors.onSurfaceVariant)));
+    // Each heading and its panel come in one after another.
+    var order = 0;
+    Widget reveal(Widget w) => Reveal(order: order++ ~/ 2, child: w);
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Settings')),
-      body: Center(
+      body: AppBackground(
+        child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 40), children: [
@@ -739,8 +754,9 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => showLicensePage(context: context, applicationName: 'Document', applicationVersion: '1.0.0'),
               ),
             ),
-          ]),
+          ].map(reveal).toList()),
         ),
+      ),
       ),
     );
   }

@@ -142,21 +142,40 @@ class _ShellState extends State<Shell> {
   Widget _wide(BuildContext context, double width) {
     Widget item(String label, IconData icon, bool on, VoidCallback tap) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-          child: Material(
-            color: on ? context.colors.primaryContainer : Colors.transparent,
-            borderRadius: BorderRadius.circular(Brand.smallRadius),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: tap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Row(children: [
-                  Icon(icon, size: 19, color: on ? context.colors.primary : context.colors.onSurfaceVariant),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: Text(label,
-                          style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? context.colors.onPrimaryContainer : context.colors.onSurface))),
-                ]),
+          // The highlight fades in, and the chosen item's icon nudges right.
+          child: AnimatedContainer(
+            duration: motion(context, 220),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: on ? context.colors.primaryContainer : context.colors.primaryContainer.withValues(alpha: 0),
+              borderRadius: BorderRadius.circular(Brand.smallRadius),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(Brand.smallRadius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: tap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(children: [
+                    AnimatedSlide(
+                      offset: Offset(on ? 0.12 : 0, 0),
+                      duration: motion(context, 260),
+                      curve: Curves.easeOutBack,
+                      child: AnimatedScale(
+                        scale: on ? 1.1 : 1,
+                        duration: motion(context, 260),
+                        curve: Curves.easeOutBack,
+                        child: Icon(icon, size: 19, color: on ? context.colors.primary : context.colors.onSurfaceVariant),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Text(label,
+                            style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? context.colors.onPrimaryContainer : context.colors.onSurface))),
+                  ]),
+                ),
               ),
             ),
           ),
@@ -269,7 +288,9 @@ class _NewButton extends StatelessWidget {
   const _NewButton({required this.onPressed});
   final VoidCallback onPressed;
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) => Pressable(
+        lift: 2,
+        child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: const LinearGradient(colors: Brand.accent),
           borderRadius: BorderRadius.circular(Brand.smallRadius),
@@ -291,5 +312,6 @@ class _NewButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
       );
 }

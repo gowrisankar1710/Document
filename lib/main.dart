@@ -108,8 +108,10 @@ class _DocumentAppState extends State<DocumentApp> {
         theme: Brand.theme(Brightness.light),
         darkTheme: Brand.theme(Brightness.dark),
         home: Scaffold(
-          body: _error == null
-              ? const Center(child: AppLogo(size: 84))
+          backgroundColor: Colors.transparent,
+          body: AppBackground(
+          child: _error == null
+              ? const Center(child: Floating(distance: 6, breathe: 0.06, period: Duration(milliseconds: 1400), child: AppLogo(size: 84)))
               : EmptyState(
                   icon: Icons.sd_card_alert_outlined,
                   title: 'Your files could not be opened',
@@ -119,6 +121,7 @@ class _DocumentAppState extends State<DocumentApp> {
                     setState(() => _error = null);
                     _load();
                   }),
+          ),
         ),
       );
     }

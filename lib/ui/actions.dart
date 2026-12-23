@@ -88,7 +88,7 @@ Rect? _origin(BuildContext context) {
 
 Future<T?> _busy<T>(BuildContext context, String label, Future<T> Function() job) async {
   final nav = Navigator.of(context, rootNavigator: true);
-  showDialog<void>(
+  popDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (_) => PopScope(
@@ -129,7 +129,7 @@ Future<T?> _busy<T>(BuildContext context, String label, Future<T> Function() job
 /// The technical details of an error, to copy and send to whoever helps.
 void _showError(BuildContext context, String label, Object error, StackTrace stack) {
   final text = '$label\n${error.runtimeType}: $error\n\n${stack.toString().split('\n').take(12).join('\n')}';
-  showDialog<void>(
+  popDialog<void>(
     context: context,
     builder: (c) => AlertDialog(
       title: const Text('What went wrong'),

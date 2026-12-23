@@ -187,8 +187,9 @@ class _HistoryPageState extends State<HistoryPage> {
     final all = _all;
     final shown = all == null ? const <int>[] : [for (var i = 0; i < all.length; i++) if (!_namedOnly || all[i].label.isNotEmpty || i == 0) i];
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Version history')),
-      body: _failed
+      body: AppBackground(child: _failed
           ? const EmptyState(icon: Icons.history_rounded, title: 'History could not be read', message: 'The file itself is not affected.')
           : all == null
               ? const Center(child: CircularProgressIndicator())
@@ -199,10 +200,12 @@ class _HistoryPageState extends State<HistoryPage> {
                     child: ListView.builder(
                       padding: const EdgeInsets.fromLTRB(14, 14, 14, 40),
                       itemCount: shown.length + 1,
-                      itemBuilder: (context, n) => n == 0 ? _head(all) : _row(all, shown, n - 1),
+                      // The first rows come in one after another; rows
+                      // scrolled to later just rise into place.
+                      itemBuilder: (context, n) => Reveal(order: n < 12 ? n : 0, distance: 10, child: n == 0 ? _head(all) : _row(all, shown, n - 1)),
                     ),
                   ),
-                ),
+                )),
     );
   }
 
@@ -440,7 +443,7 @@ class _VersionPageState extends State<_VersionPage> {
   late final Future<Map<String, dynamic>> _content = store.versionContent(file, v);
 
   Future<void> _restore() async {
-    final yes = await showDialog<bool>(
+    final yes = await popDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         icon: Icon(v.apart ? Icons.call_merge_rounded : Icons.restore_rounded, color: c.colors.primary),

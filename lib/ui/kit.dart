@@ -2,14 +2,17 @@
 /// from here so the whole app switches design package in one place.
 library;
 
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
 import '../core/store.dart';
+import 'scenery.dart';
 
 export 'package:material_ui/material_ui.dart';
+export 'scenery.dart';
 
 class Brand {
   static const navy = Color(0xFF0F172A);
@@ -224,42 +227,110 @@ class Brand {
         trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : null),
       ),
       badgeTheme: const BadgeThemeData(backgroundColor: danger),
+      // iPhones and iPads keep their own slide, which goes with swiping back.
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: LiftPageTransitions(),
+        TargetPlatform.macOS: LiftPageTransitions(),
+        TargetPlatform.windows: LiftPageTransitions(),
+        TargetPlatform.linux: LiftPageTransitions(),
+        TargetPlatform.fuchsia: LiftPageTransitions(),
+      }),
     );
   }
 }
 
-/// Soft background behind the main screens, with a little colour at the top.
-class AppBackground extends StatelessWidget {
-  const AppBackground({super.key, required this.child});
+/// A new screen fades in while rising a little; the one beneath it sinks back.
+class LiftPageTransitions extends PageTransitionsBuilder {
+  const LiftPageTransitions();
+
+  static final _enter = CurveTween(curve: Curves.easeOutCubic);
+  static final _rise = Tween(begin: const Offset(0, 0.035), end: Offset.zero).chain(_enter);
+  static final _grow = Tween(begin: 0.985, end: 1.0).chain(_enter);
+  static final _sink = Tween(begin: 1.0, end: 0.97).chain(CurveTween(curve: Curves.easeOutCubic));
+  static final _dim = Tween(begin: 1.0, end: 0.6).chain(CurveTween(curve: Curves.easeOut));
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    return FadeTransition(
+      opacity: secondaryAnimation.drive(_dim),
+      child: ScaleTransition(
+        scale: secondaryAnimation.drive(_sink),
+        child: FadeTransition(
+          opacity: animation.drive(_enter),
+          child: SlideTransition(
+            position: animation.drive(_rise),
+            child: ScaleTransition(scale: animation.drive(_grow), child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [showDialog], with the dialog growing into place as it fades in.
+Future<T?> popDialog<T>({required BuildContext context, required WidgetBuilder builder, bool barrierDismissible = true}) => showDialog<T>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      animationStyle: AnimationStyle(duration: motion(context, 240), reverseDuration: motion(context, 150)),
+      builder: (_) => _PopIn(child: Builder(builder: builder)),
+    );
+
+class _PopIn extends StatelessWidget {
+  const _PopIn({required this.child});
   final Widget child;
+  static final _grow = Tween(begin: 0.9, end: 1.0).chain(CurveTween(curve: Curves.easeOutBack));
+  static final _rise = Tween(begin: const Offset(0, 0.03), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic));
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = Theme.of(context).scaffoldBackgroundColor;
-    Widget glow(Color c, double size) => IgnorePointer(
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)])),
-          ),
-        );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark ? [const Color(0xFF0C2530), bg, const Color(0xFF0A1A20)] : [const Color(0xFFE8F7FB), bg, Colors.white],
-          stops: const [0, 0.45, 1],
-        ),
-      ),
-      child: Stack(children: [
-        Positioned(top: -180, right: -120, child: glow(Brand.aqua.withValues(alpha: dark ? 0.16 : 0.16), 520)),
-        Positioned(top: 120, left: -200, child: glow(Brand.teal.withValues(alpha: dark ? 0.14 : 0.06), 480)),
-        Positioned.fill(child: child),
-      ]),
-    );
+    final a = ModalRoute.of(context)?.animation;
+    if (a == null) return child;
+    return SlideTransition(position: a.drive(_rise), child: ScaleTransition(scale: a.drive(_grow), child: child));
   }
+}
+
+/// Shrinks a little under the finger or pointer, and lifts by [lift] pixels
+/// while a mouse is over it. The child keeps handling the taps.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.child, this.scale = 0.97, this.lift = 0});
+  final Widget child;
+  final double scale;
+  final double lift;
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false, _hover = false;
+
+  void _press(bool v) {
+    if (v != _down) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: Listener(
+          onPointerDown: (_) => _press(true),
+          onPointerUp: (_) => _press(false),
+          onPointerCancel: (_) => _press(false),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: _hover && !_down ? widget.lift : 0),
+            duration: motion(context, 200),
+            curve: Curves.easeOutCubic,
+            child: AnimatedScale(
+              scale: _down ? widget.scale : 1,
+              duration: motion(context, _down ? 90 : 220),
+              curve: _down ? Curves.easeOut : Curves.easeOutBack,
+              child: widget.child,
+            ),
+            builder: (context, y, child) => Transform.translate(offset: Offset(0, -y), child: child),
+          ),
+        ),
+      );
 }
 
 extension ContextX on BuildContext {
@@ -354,19 +425,30 @@ class EmptyState extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(color: context.colors.primaryContainer, borderRadius: BorderRadius.circular(18)),
-                child: Icon(icon, size: 28, color: context.colors.primary),
+              Reveal(
+                child: Floating(
+                  distance: 5,
+                  child: Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: context.colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [BoxShadow(color: context.colors.primary.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 8))],
+                    ),
+                    child: Icon(icon, size: 28, color: context.colors.primary),
+                  ),
+                ),
               ),
               const SizedBox(height: 14),
-              Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+              Reveal(order: 1, child: Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center)),
               const SizedBox(height: 8),
-              Text(message, style: TextStyle(fontSize: 13.5, height: 1.45, color: context.colors.onSurfaceVariant), textAlign: TextAlign.center),
+              Reveal(
+                  order: 2,
+                  child: Text(message, style: TextStyle(fontSize: 13.5, height: 1.45, color: context.colors.onSurfaceVariant), textAlign: TextAlign.center)),
               if (action != null) ...[
                 const SizedBox(height: 16),
-                FilledButton(onPressed: onAction, child: Text(action!)),
+                Reveal(order: 3, child: Pressable(child: FilledButton(onPressed: onAction, child: Text(action!)))),
               ],
             ]),
           ),
@@ -493,10 +575,10 @@ class _PromptDialogState extends State<_PromptDialog> {
 /// Asks for text. Returns null when cancelled.
 Future<String?> askText(BuildContext context, String title,
         {String initial = '', String hint = '', String action = 'Save', int lines = 1, bool obscure = false}) =>
-    showDialog<String>(context: context, builder: (_) => _PromptDialog(title, initial, hint, action, lines, obscure));
+    popDialog<String>(context: context, builder: (_) => _PromptDialog(title, initial, hint, action, lines, obscure));
 
 Future<bool> confirm(BuildContext context, String title, String message, String action) async =>
-    await showDialog<bool>(
+    await popDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(title),

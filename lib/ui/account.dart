@@ -210,7 +210,10 @@ class _AuthPageState extends State<AuthPage> {
         ),
       ],
     );
-    return AutofillGroup(
+    return Reveal(
+      key: ValueKey(_mode),
+      distance: 10,
+      child: AutofillGroup(
       // Going to another form starts with empty fields.
       key: ValueKey(_mode),
       child: Column(
@@ -303,6 +306,7 @@ class _AuthPageState extends State<AuthPage> {
             link('Already have an account?', 'Sign in', _Mode.signIn),
         ],
       ),
+    ),
     );
   }
 
@@ -371,7 +375,10 @@ class _Intro extends StatelessWidget {
       decoration: const BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF053F50), Color(0xFF07708C), Color(0xFF22A9CA)]),
       ),
-      child: SafeArea(
+      child: Stack(children: [
+        // Drawings of files in white, drifting behind the words.
+        const Positioned.fill(child: Scenery(onColor: true, cell: 280)),
+        Positioned.fill(child: SafeArea(
         right: false,
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
@@ -393,12 +400,17 @@ class _Intro extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('All your work,\nin one place', style: TextStyle(fontSize: 42, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -1.2)),
+                              const Reveal(
+                                child: Text('All your work,\nin one place', style: TextStyle(fontSize: 42, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -1.2)),
+                              ),
                               const SizedBox(height: 14),
-                              Text('Create, edit and present without switching apps. Every change is saved, so you can always go back to an earlier version.', style: muted.copyWith(fontSize: 16)),
+                              Reveal(
+                                order: 1,
+                                child: Text('Create, edit and present without switching apps. Every change is saved, so you can always go back to an earlier version.', style: muted.copyWith(fontSize: 16)),
+                              ),
                               const SizedBox(height: 36),
-                              for (final e in _about.entries)
-                                Padding(
+                              for (final (i, e) in _about.entries.indexed)
+                                Reveal(order: i + 2, child: Padding(
                                   padding: const EdgeInsets.only(bottom: 22),
                                   child: Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,7 +438,7 @@ class _Intro extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                ),
+                                )),
                             ],
                           ),
                         ),
@@ -445,13 +457,14 @@ class _Intro extends StatelessWidget {
             ),
           ),
         ),
-      ),
+        )),
+      ]),
     );
   }
 }
 
 /// Shows a recovery code the only time it can be seen.
-Future<void> showRecoveryCode(BuildContext context, String code) => showDialog<void>(
+Future<void> showRecoveryCode(BuildContext context, String code) => popDialog<void>(
   context: context,
   barrierDismissible: false,
   builder: (c) => PopScope(

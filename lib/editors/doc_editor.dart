@@ -1376,7 +1376,7 @@ class _DocEditorState extends State<DocEditor> {
 
   Future<(int, int)?> _askTableSize() {
     var rows = 3, cols = 3;
-    return showDialog<(int, int)>(
+    return popDialog<(int, int)>(
       context: context,
       builder: (c) => StatefulBuilder(builder: (c, set) {
         Widget stepper(String label, int v, int max, void Function(int) on) => Row(children: [
@@ -1756,7 +1756,7 @@ class _DocEditorState extends State<DocEditor> {
       case 'count':
         final text = doc.plainText;
         final words = doc.wordCount;
-        await showDialog<void>(
+        await popDialog<void>(
           context: context,
           builder: (c) => AlertDialog(
             title: const Text('Word count'),

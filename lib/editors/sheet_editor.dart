@@ -1450,7 +1450,7 @@ class _SheetEditorState extends State<SheetEditor> {
     final col = _anchor.col;
     final values = <String>{for (var r = g.top + 1; r <= g.bottom; r++) engine.display(tab, r, col)}.toList()..sort();
     final on = <String>{for (var r = g.top + 1; r <= g.bottom; r++) if (!tab.hiddenRows.contains(r)) engine.display(tab, r, col)};
-    final ok = await showDialog<bool>(
+    final ok = await popDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, set) => AlertDialog(
@@ -1763,7 +1763,7 @@ class _SheetEditorState extends State<SheetEditor> {
   Future<void> _findReplace() async {
     final find = TextEditingController();
     final replace = TextEditingController();
-    final action = await showDialog<String>(
+    final action = await popDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Find and replace'),
