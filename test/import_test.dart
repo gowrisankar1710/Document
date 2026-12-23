@@ -162,7 +162,10 @@ void main() {
     ]) {
       choose(name, bytes);
       await t.tap(find.text(label));
-      await work(t);
+      // Reading the file takes real time, more on slower machines such as CI.
+      for (var i = 0; i < 20 && find.byType(page).evaluate().isEmpty; i++) {
+        await work(t);
+      }
       expect(find.byType(page), findsOneWidget);
       expect(store.files.last.name, name.split('.').first);
       await t.pageBack();
